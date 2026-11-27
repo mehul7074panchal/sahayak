@@ -1,0 +1,21 @@
+# Secrets
+.env
+
+# .NET
+bin/
+obj/
+
+# Node / Angular
+node_modules/
+dist/
+.angular/
+
+# SQLite
+*.db
+*.db-shm
+*.db-wal
+
+# OS / editors
+.DS_Store
+.vs/
+.idea/
