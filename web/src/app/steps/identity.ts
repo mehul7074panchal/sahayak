@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { KioskStore } from '../core/kiosk.store';
+import { KioskFacade } from '../core/kiosk.facade';
 import { StepPlaceholder } from './step-placeholder';
 
 /** Fingerprint + OTP. Screen content arrives in M4. */
@@ -11,5 +11,5 @@ import { StepPlaceholder } from './step-placeholder';
   template: `<app-step-placeholder title="Fingerprint + OTP" milestone="M4" />`,
 })
 export class IdentityStep {
-  protected readonly store = inject(KioskStore);
+  protected readonly facade = inject(KioskFacade);
 }

@@ -278,6 +278,7 @@ interface KioskState {
 ```
 
 - `state = signal<KioskState>(initial)`; `computed()` for `progressIndex`, `promptKey`, `isListening`.
+- **Facade rule:** components inject only `KioskFacade` (`core/kiosk.facade.ts`). It exposes read-only signals and commands, and owns all orchestration (store transitions, captions, API calls, client events, speech). `KioskStore` stays pure state + transitions with no services. Plain Angular signals, no NgRx.
 - Transitions are methods (`start()`, `hear(text)`, `identityScanned(payload)`, `otpSaid(digits)`, `documentRead(text, type)`, `keepAddress()`, `correctAddress(text)`, `pay(method)`, `cashInserted(n)`, `submit()`, `resume(requestNo)`, `stop()`, `continue()`, `reset()`).
 - Each transition: update state → call the API → log events → `conversation.say(promptKey)`.
 - Progress mapping: greet=1, aadhaar/identity=2, doc/confirm=3, payment/cash/upi=4, slip=5.

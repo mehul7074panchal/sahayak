@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { KioskStore } from '../core/kiosk.store';
-import { I18n, PromptKey } from '../i18n';
+import { KioskFacade } from '../core/kiosk.facade';
+import type { PromptKey } from '../i18n';
 import { Icon } from '../shared/icon';
 
 const CHIPS: PromptKey[] = ['progress.task', 'progress.identity', 'progress.document', 'progress.fee', 'progress.slip'];
@@ -17,7 +17,7 @@ const CHIPS: PromptKey[] = ['progress.task', 'progress.identity', 'progress.docu
         <app-icon name="mic" [size]="22" [stroke]="2.2" color="var(--navy)" />
       </div>
       <div>
-        <div class="text-[21px] font-bold leading-[1.1]">{{ i18n.t('avatar.name') }}</div>
+        <div class="text-[21px] font-bold leading-[1.1]">{{ facade.t('avatar.name') }}</div>
         <div class="text-[12px] text-on-navy-muted">Surat kiosk 01</div>
       </div>
     </div>
@@ -37,7 +37,7 @@ const CHIPS: PromptKey[] = ['progress.task', 'progress.identity', 'progress.docu
                 </div>
                 <div class="whitespace-nowrap text-[13px]"
                      [class]="chip.done ? 'text-white' : chip.current ? 'font-bold text-accent' : 'text-on-navy-muted'">
-                  {{ i18n.t(chip.key) }}
+                  {{ facade.t(chip.key) }}
                 </div>
               </div>
               @if (!last) {
@@ -51,15 +51,14 @@ const CHIPS: PromptKey[] = ['progress.task', 'progress.identity', 'progress.docu
     }
 
     <div class="flex w-[230px] justify-end">
-      <div class="rounded-full border-2 border-accent px-4 py-[7px] text-[16px] font-bold text-accent">{{ i18n.t('lang.name') }}</div>
+      <div class="rounded-full border-2 border-accent px-4 py-[7px] text-[16px] font-bold text-accent">{{ facade.t('lang.name') }}</div>
     </div>
   `,
 })
 export class HeaderProgress {
-  protected readonly i18n = inject(I18n);
-  private readonly store = inject(KioskStore);
+  protected readonly facade = inject(KioskFacade);
 
-  protected readonly index = this.store.progressIndex;
+  protected readonly index = this.facade.progressIndex;
 
   protected readonly chips = computed(() => {
     const idx = this.index() ?? -1;
@@ -68,6 +67,6 @@ export class HeaderProgress {
 
   protected readonly countText = computed(() => {
     const done = Math.min(this.index() ?? 0, 5);
-    return done >= 5 ? this.i18n.t('progress.all') : this.i18n.t('progress.count', { done, left: 5 - done });
+    return done >= 5 ? this.facade.t('progress.all') : this.facade.t('progress.count', { done, left: 5 - done });
   });
 }

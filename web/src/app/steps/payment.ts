@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { KioskStore } from '../core/kiosk.store';
+import { KioskFacade } from '../core/kiosk.facade';
 import { StepPlaceholder } from './step-placeholder';
 
 /** Payment: UPI / cash / later. Screen content arrives in M6. */
@@ -11,5 +11,5 @@ import { StepPlaceholder } from './step-placeholder';
   template: `<app-step-placeholder title="Payment: UPI / cash / later" milestone="M6" />`,
 })
 export class PaymentStep {
-  protected readonly store = inject(KioskStore);
+  protected readonly facade = inject(KioskFacade);
 }

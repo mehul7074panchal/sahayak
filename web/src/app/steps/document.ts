@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { KioskFacade } from '../core/kiosk.facade';
 import { DocType } from '../core/api.types';
-import { KioskStore } from '../core/kiosk.store';
-import { I18n, PromptKey } from '../i18n';
+import type { PromptKey } from '../i18n';
 import { IconName } from '../shared/icon';
 import { OptionTile, TileTint } from '../shared/option-tile';
 
@@ -20,13 +20,12 @@ const DOCS: { type: DocType; label: PromptKey; icon: IconName; tint: TileTint }[
   host: { class: 'grid w-full grid-cols-2 gap-3' },
   template: `
     @for (d of docs; track d.type) {
-      <app-option-tile [label]="i18n.t(d.label)" [icon]="d.icon" [tint]="d.tint"
-                       [selected]="store.state().picked === d.type" (picked)="store.documentPicked(d.type)" />
+      <app-option-tile [label]="facade.t(d.label)" [icon]="d.icon" [tint]="d.tint"
+                       [selected]="facade.state().picked === d.type" (picked)="facade.pickDocument(d.type)" />
     }
   `,
 })
 export class DocumentStep {
-  protected readonly store = inject(KioskStore);
-  protected readonly i18n = inject(I18n);
+  protected readonly facade = inject(KioskFacade);
   protected readonly docs = DOCS;
 }

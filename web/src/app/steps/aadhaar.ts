@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { KioskStore } from '../core/kiosk.store';
+import { KioskFacade } from '../core/kiosk.facade';
 import { StepPlaceholder } from './step-placeholder';
 
 /** Aadhaar QR scan. Screen content arrives in M4. */
@@ -11,5 +11,5 @@ import { StepPlaceholder } from './step-placeholder';
   template: `<app-step-placeholder title="Aadhaar QR scan" milestone="M4" />`,
 })
 export class AadhaarStep {
-  protected readonly store = inject(KioskStore);
+  protected readonly facade = inject(KioskFacade);
 }

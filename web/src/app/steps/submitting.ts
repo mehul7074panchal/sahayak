@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { KioskStore } from '../core/kiosk.store';
+import { KioskFacade } from '../core/kiosk.facade';
 import { StepPlaceholder } from './step-placeholder';
 
 /** Submitting. Screen content arrives in M6. */
@@ -11,5 +11,5 @@ import { StepPlaceholder } from './step-placeholder';
   template: `<app-step-placeholder title="Submitting" milestone="M6" />`,
 })
 export class SubmittingStep {
-  protected readonly store = inject(KioskStore);
+  protected readonly facade = inject(KioskFacade);
 }

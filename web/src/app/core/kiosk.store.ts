@@ -40,8 +40,9 @@ function fresh(lang: Lang = DEFAULT_LANG): KioskState {
 }
 
 /**
- * Single source of truth for the citizen flow (DEVELOPMENT.md §7.4).
- * M2: transitions only move between steps. M3–M7 add API calls, events and speech.
+ * Single source of truth for the citizen flow (DEVELOPMENT.md §7.4): state + pure transitions only.
+ * No services, no API calls, no timers. Components never inject this; they use KioskFacade,
+ * which wraps these transitions with API calls, events, captions and speech.
  */
 @Injectable({ providedIn: 'root' })
 export class KioskStore {
@@ -51,7 +52,8 @@ export class KioskStore {
   readonly step = computed(() => this._state().step);
   readonly lang = computed(() => this._state().lang);
   readonly stopped = computed(() => this._state().stopped);
-  readonly voice = signal<VoiceState>('idle');
+  private readonly _voice = signal<VoiceState>('idle');
+  readonly voice = this._voice.asReadonly();
 
   /** Header chip index: 0–4 current chip, 5 = all done, null = no header (idle, resume). */
   readonly progressIndex = computed(() => progressOf(this.step()));
@@ -102,7 +104,10 @@ export class KioskStore {
   /** "Continue" on the overlay. */
   continue() { this.patch({ stopped: false }); }
   /** "Start over" / done: back to idle in the kiosk's default language. */
-  reset() { this._state.set(fresh()); this.voice.set('idle'); }
+  reset() { this._state.set(fresh()); this._voice.set('idle'); }
+
+  /** Speech engine state (M3: set by the SpeechProvider via the facade). */
+  setVoice(v: VoiceState) { this._voice.set(v); }
 
   /** Jump straight to a step (dev panel, and later inactivity/resume logic). */
   goTo(step: StepId) { this.go(step); }

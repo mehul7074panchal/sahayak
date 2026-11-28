@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { KioskFacade } from '../core/kiosk.facade';
 import { VoiceState } from '../core/kiosk.store';
-import { I18n } from '../i18n';
 
 /**
  * The illustrated Sahayak character (UI-SPEC §3, §4), SVG copied from the prototype.
@@ -36,8 +36,8 @@ import { I18n } from '../i18n';
       }
     </svg>
 
-    <div class="text-[22px] font-bold">{{ i18n.t('avatar.name') }}</div>
-    <div class="-mt-[6px] text-[14px] text-ink-muted">{{ i18n.t('avatar.role') }}</div>
+    <div class="text-[22px] font-bold">{{ facade.t('avatar.name') }}</div>
+    <div class="-mt-[6px] text-[14px] text-ink-muted">{{ facade.t('avatar.role') }}</div>
 
     <div class="flex h-10 items-center" aria-live="polite">
       @if (speaking()) {
@@ -45,12 +45,12 @@ import { I18n } from '../i18n';
           <span class="wave h-[14px] w-[5px] rounded-[3px] bg-info"></span>
           <span class="wave h-5 w-[5px] rounded-[3px] bg-info [animation-delay:.2s]"></span>
           <span class="wave h-[14px] w-[5px] rounded-[3px] bg-info [animation-delay:.4s]"></span>
-          {{ i18n.t('avatar.speaking') }}
+          {{ facade.t('avatar.speaking') }}
         </div>
       } @else if (state() === 'listening') {
         <div class="flex items-center gap-2 rounded-full bg-warn-bg px-[14px] py-[6px] text-[15px] font-bold text-warn-text">
           <span class="ring h-[10px] w-[10px] rounded-full bg-accent"></span>
-          {{ i18n.t('avatar.listening') }}
+          {{ facade.t('avatar.listening') }}
         </div>
       }
     </div>
@@ -64,7 +64,7 @@ import { I18n } from '../i18n';
   `,
 })
 export class Avatar {
-  protected readonly i18n = inject(I18n);
+  protected readonly facade = inject(KioskFacade);
   readonly state = input<VoiceState>('idle');
   protected readonly speaking = computed(() => this.state() === 'speaking');
 }

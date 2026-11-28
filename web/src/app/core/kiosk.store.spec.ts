@@ -54,7 +54,7 @@ describe('KioskStore', () => {
   });
 
   it('is not listening while stopped', () => {
-    store.voice.set('listening');
+    store.setVoice('listening');
     expect(store.isListening()).toBe(true);
     store.stop();
     expect(store.isListening()).toBe(false);

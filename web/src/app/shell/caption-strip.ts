@@ -1,6 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { CaptionsService } from '../core/captions.service';
-import { I18n } from '../i18n';
+import { KioskFacade } from '../core/kiosk.facade';
 
 const FADE_MS = 250;
 
@@ -15,7 +14,7 @@ const FADE_MS = 250;
            [style.animation-delay]="'0ms, ' + (c.ms - fade) + 'ms'" data-testid="caption">
         <span class="shrink-0 rounded-md px-[10px] py-[3px] text-[14px] font-bold text-navy"
               [class]="c.who === 'user' ? 'bg-white' : 'bg-accent'">
-          {{ i18n.t(c.who === 'user' ? 'caption.you' : 'caption.sahayak') }}
+          {{ facade.t(c.who === 'user' ? 'caption.you' : 'caption.sahayak') }}
         </span>
         <span class="truncate text-[21px] font-semibold text-white">{{ c.text }}</span>
       </div>
@@ -26,11 +25,10 @@ const FADE_MS = 250;
   `,
 })
 export class CaptionStrip {
-  protected readonly i18n = inject(I18n);
-  private readonly captions = inject(CaptionsService);
+  protected readonly facade = inject(KioskFacade);
   protected readonly fade = FADE_MS;
   protected readonly lines = computed(() => {
-    const c = this.captions.caption();
+    const c = this.facade.caption();
     return c ? [c] : [];
   });
 }
