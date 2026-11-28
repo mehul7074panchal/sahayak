@@ -1,0 +1,123 @@
+# Sahayak API: full citizen flow, top to bottom.
+# Works with the VS Code "REST Client" extension and JetBrains HTTP Client.
+# Docker: http://localhost:8080 (through nginx). Local `dotnet run`: http://localhost:5080
+@host = http://localhost:8080
+@pin = 1234
+
+### 1. Health
+GET {{host}}/api/health
+
+### 2. Capabilities (no keys → webspeech / tesseract)
+GET {{host}}/api/capabilities
+
+### 3. Create session
+# @name create
+POST {{host}}/api/sessions
+Content-Type: application/json
+
+{ "kioskId": "GJ-SURAT-01" }
+
+###
+@id = {{create.response.body.id}}
+@requestNo = {{create.response.body.requestNo}}
+
+### 4. Switch language to Hindi
+POST {{host}}/api/sessions/{{id}}/language
+Content-Type: application/json
+
+{ "language": "hi-IN" }
+
+### 5. Identity: demo Aadhaar QR payload (fake data). Response is masked only.
+POST {{host}}/api/sessions/{{id}}/identity
+Content-Type: application/json
+
+{ "qrPayload": "{\"t\":\"SAHAYAK_DEMO\",\"name\":\"Ramesh Kumar\",\"uid\":\"999911111234\",\"mobile\":\"9999907890\"}" }
+
+### 6. OTP (mock: any 6 digits)
+POST {{host}}/api/sessions/{{id}}/otp/verify
+Content-Type: application/json
+
+{ "otp": "123456" }
+
+### 7. Address: spoken correction close to the bill → verified (score 93)
+POST {{host}}/api/sessions/{{id}}/address
+Content-Type: application/json
+
+{
+  "docType": "electricityBill",
+  "ocrAddress": "Plot 14, Shanti Nagar Society, Udhna, Surat, Gujarat 394210",
+  "spokenCorrection": "Plot 14, Shanti Nagar, Udhna, Surat, Gujarat ३९४२१०"
+}
+
+### 8. Address mismatch: a second session walked to the address step
+# @name create2
+POST {{host}}/api/sessions
+Content-Type: application/json
+
+{ "kioskId": "GJ-SURAT-01" }
+
+###
+@id2 = {{create2.response.body.id}}
+
+### 8a. Identity for session 2
+POST {{host}}/api/sessions/{{id2}}/identity
+Content-Type: application/json
+
+{ "qrPayload": "{\"t\":\"SAHAYAK_DEMO\",\"name\":\"Ramesh Kumar\",\"uid\":\"999911111234\",\"mobile\":\"9999907890\"}" }
+
+### 8b. OTP for session 2
+POST {{host}}/api/sessions/{{id2}}/otp/verify
+Content-Type: application/json
+
+{ "otp": "654321" }
+
+### 8c. Address that does not match the bill → verified:false
+POST {{host}}/api/sessions/{{id2}}/address
+Content-Type: application/json
+
+{
+  "docType": "electricityBill",
+  "ocrAddress": "Plot 14, Shanti Nagar Society, Udhna, Surat, Gujarat 394210",
+  "spokenCorrection": "22 MG Road, Navrangpura, Ahmedabad, Gujarat 380009"
+}
+
+### 9. Payment: cash (session 1)
+POST {{host}}/api/sessions/{{id}}/payment
+Content-Type: application/json
+
+{ "method": "cash", "amount": 50 }
+
+### 10. Submit → slip (status "submitted")
+POST {{host}}/api/sessions/{{id}}/submit
+
+### 11. Status by request number (resume screen)
+GET {{host}}/api/sessions/{{requestNo}}
+
+### 12. Client event: slip printed
+POST {{host}}/api/sessions/{{id}}/events
+Content-Type: application/json
+
+{ "step": "slip", "eventType": "slip_printed" }
+
+### 13. Stats with PIN
+GET {{host}}/api/stats
+X-Operator-Pin: {{pin}}
+
+### 14. Stats without PIN → 401
+GET {{host}}/api/stats
+
+### 15. Resume the seeded demo slip
+GET {{host}}/api/sessions/SHY-000001
+
+### Extra: live-only endpoints in mock mode → 503 {"error":"key not set"}
+POST {{host}}/api/speech/tts
+Content-Type: application/json
+
+{ "text": "नमस्ते", "language": "hi-IN" }
+
+### Extra: kiosk config (PIN required)
+PUT {{host}}/api/kiosk
+X-Operator-Pin: {{pin}}
+Content-Type: application/json
+
+{ "state": "Gujarat", "defaultLanguage": "gu-IN" }

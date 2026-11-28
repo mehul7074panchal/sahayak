@@ -1,0 +1,54 @@
+using Sahayak.Api.Contracts;
+using Sahayak.Api.Providers;
+using Sahayak.Api.Services;
+
+namespace Sahayak.Api.Endpoints;
+
+/// <summary>Live-only endpoints. In mock mode the browser does speech itself and these return 503.</summary>
+public static class SpeechEndpoints
+{
+    public static void MapSpeechEndpoints(this RouteGroupBuilder api)
+    {
+        var speech = api.MapGroup("/speech");
+
+        speech.MapPost("/stt", async (HttpRequest request, ProviderFactory providers, CancellationToken ct) =>
+        {
+            if (providers.LiveSpeech is not { } provider) return LiveOnly.KeyNotSet();
+            if (!request.HasFormContentType) return Results.Problem(statusCode: 400, title: "Send multipart/form-data with an 'audio' file");
+
+            var form = await request.ReadFormAsync(ct);
+            if (form.Files["audio"] is not { Length: > 0 } audio) return Results.Problem(statusCode: 400, title: "Missing 'audio' file");
+            var hint = form["languageHint"].ToString();
+            if (hint.Length > 0 && !Languages.IsSupported(hint)) return Results.Problem(statusCode: 422, title: "Unsupported languageHint");
+
+            return await LiveOnly.Run(async () =>
+            {
+                await using var stream = audio.OpenReadStream();
+                var r = await provider.TranscribeAsync(stream, hint.Length > 0 ? hint : null, ct);
+                return Results.Ok(new SttView(r.Text, r.Language, r.Confidence));
+            });
+        });
+
+        speech.MapPost("/tts", async (TtsRequest req, ProviderFactory providers, CancellationToken ct) =>
+        {
+            if (providers.LiveSpeech is not { } provider) return LiveOnly.KeyNotSet();
+            if (string.IsNullOrWhiteSpace(req.Text) || req.Text.Length > 1000) return Results.Problem(statusCode: 422, title: "Text is required (max 1000 characters)");
+            if (!Languages.IsSupported(req.Language)) return Results.Problem(statusCode: 422, title: "Unsupported language");
+
+            return await LiveOnly.Run(async () =>
+                Results.File(await provider.SynthesizeAsync(req.Text, req.Language!, ct), "audio/wav"));
+        });
+    }
+}
+
+/// <summary>Shared 503 responses for live-only endpoints (H2).</summary>
+public static class LiveOnly
+{
+    public static IResult KeyNotSet() => Results.Json(new ErrorView("key not set"), statusCode: 503);
+
+    public static async Task<IResult> Run(Func<Task<IResult>> call)
+    {
+        try { return await call(); }
+        catch (NotImplementedException) { return Results.Json(new ErrorView("live provider not implemented yet"), statusCode: 503); }
+    }
+}

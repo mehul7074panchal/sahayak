@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="Sahayak.Api.Tests/Sahayak.Api.Tests.csproj" />
+  <Project Path="Sahayak.Api/Sahayak.Api.csproj" />
+</Solution>

@@ -410,7 +410,7 @@ volumes:
 (Compose reads `.env` automatically for `${…}`; with no `.env` the defaults apply → mock mode.)
 The API runtime image is Alpine, which ships busybox `wget`, so the healthcheck works as written (the Ubuntu-based `aspnet` image has neither `wget` nor `curl`).
 
-**`api/Dockerfile`**: multi-stage `mcr.microsoft.com/dotnet/sdk:11.0.100` → `mcr.microsoft.com/dotnet/aspnet:11.0.0-alpine3.24`, `ASPNETCORE_HTTP_PORTS=8080`, `mkdir /data` owned by the image's non-root `app` user (`$APP_UID`), and the container runs as that user.
+**`api/Dockerfile`**: multi-stage `mcr.microsoft.com/dotnet/sdk:11.0.100` → `mcr.microsoft.com/dotnet/aspnet:11.0.0-alpine3.24`, `ASPNETCORE_HTTP_PORTS=8080`, `mkdir /data` owned by the image's non-root `app` user (`$APP_UID`), and the container runs as that user. A separate `test` stage (`sdk:11.0.100-alpine3.24`, `DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=true`, same as the runtime image) runs the xUnit tests: `docker build --target test ./api`. It is not part of the normal compose build. AddressMatcher passes in invariant mode (ordinal/invariant string operations only), so `icu-libs` is **not** needed; add it and set the variable to `false` only if a future feature needs culture data.
 
 **`web/Dockerfile`**: multi-stage `node:22.23.5-alpine` (`npm ci && npm run build`) → `nginx:1.31.10-alpine`, copy `dist/web/browser` to `/usr/share/nginx/html`, copy `nginx.conf`.
 
