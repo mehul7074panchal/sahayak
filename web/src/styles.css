@@ -1,3 +1,77 @@
 @import "tailwindcss";
 
-/* Theme tokens (full set arrives in M2). */
+/*
+ * Design tokens (UI-SPEC §2, Option C). Change colours here only.
+ * Fonts are self-hosted via @fontsource (see angular.json "styles").
+ */
+:root {
+  --bg: #EEF3FA;
+  --surface: #FFFFFF;
+  --navy: #0A2A5E;
+  --ink-muted: #3B4A63;
+  --on-navy-muted: #BFD3F2;
+  --accent: #FFC629;
+  --ok: #1F9D55;
+  --ok-text: #1F7A45;
+  --warn-bg: #FFF4D6;
+  --warn-text: #5C3D00;
+  --danger: #D93A3A;
+  --line: #D5DFEE;
+  --chip-todo-border: #5B7BB0;
+  --chip-line-todo: #3D5F96;
+  --info-bg: #E8EEFC;
+  --info: #1D4ED8;
+  --neutral-bg: #EEF1F5;
+  --letterbox: #061B3D;
+
+  /* Document tile tints */
+  --tint-bill-bg: #FDF3E6;   --tint-bill: #B45309;
+  --tint-voter-bg: #E8EEFC;  --tint-voter: #1D4ED8;
+  --tint-ration-bg: #E7F5EC; --tint-ration: #15803D;
+  --tint-rent-bg: #F1ECFD;   --tint-rent: #7C3AED;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-navy: var(--navy);
+  --color-ink-muted: var(--ink-muted);
+  --color-on-navy-muted: var(--on-navy-muted);
+  --color-accent: var(--accent);
+  --color-ok: var(--ok);
+  --color-ok-text: var(--ok-text);
+  --color-warn-bg: var(--warn-bg);
+  --color-warn-text: var(--warn-text);
+  --color-danger: var(--danger);
+  --color-line: var(--line);
+  --color-chip-todo-border: var(--chip-todo-border);
+  --color-chip-line-todo: var(--chip-line-todo);
+  --color-info-bg: var(--info-bg);
+  --color-info: var(--info);
+  --color-neutral-bg: var(--neutral-bg);
+  --color-letterbox: var(--letterbox);
+  --font-sans: "Noto Sans", "Noto Sans Devanagari", "Noto Sans Gujarati", sans-serif;
+}
+
+html, body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;            /* the kiosk never scrolls */
+  background: var(--letterbox);
+  font-family: var(--font-sans);
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+
+button { font-family: inherit; cursor: pointer; }
+
+/* Shared animations (from the prototype) */
+@keyframes ring  { 0% { box-shadow: 0 0 0 0 rgb(255 198 41 / .6) } 70% { box-shadow: 0 0 0 22px rgb(255 198 41 / 0) } 100% { box-shadow: 0 0 0 0 rgb(255 198 41 / 0) } }
+@keyframes wave  { 0%, 100% { opacity: .25 } 50% { opacity: 1 } }
+@keyframes capin { from { opacity: 0; transform: translateY(8px) } to { opacity: 1; transform: none } }
+@keyframes capout { to { opacity: 0 } }
+.ring { animation: ring 1.6s infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; }
+}

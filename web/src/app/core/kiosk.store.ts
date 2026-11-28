@@ -1,0 +1,120 @@
+import { Injectable, computed, signal } from '@angular/core';
+import type { PromptKey } from '../i18n/prompts.en';
+import { DocType, Lang, PaymentMethod, SessionView } from './api.types';
+import { StepId, progressOf } from './steps';
+
+export const DEFAULT_LANG: Lang = 'gu-IN';
+
+/** What the speech engine is doing. Drives the avatar (UI-SPEC §4). M3 feeds it from the SpeechProvider. */
+export type VoiceState = 'idle' | 'speaking' | 'listening';
+
+export interface KioskState {
+  step: StepId;
+  lang: Lang;
+  session?: SessionView;
+  heard: boolean;
+  scanned: boolean;
+  finger: boolean;
+  otp: string;
+  picked?: DocType;
+  ocrAddress?: string;
+  changed: boolean;
+  unverified: boolean;
+  cashIn: number;
+  upiPaid: boolean;
+  pending: boolean;
+  resumed: boolean;
+  stopped: boolean;
+  tapMode: boolean;
+  failures: number;
+}
+
+function fresh(lang: Lang = DEFAULT_LANG): KioskState {
+  return {
+    step: 'idle', lang,
+    heard: false, scanned: false, finger: false, otp: '',
+    changed: false, unverified: false,
+    cashIn: 0, upiPaid: false, pending: false, resumed: false,
+    stopped: false, tapMode: false, failures: 0,
+  };
+}
+
+/**
+ * Single source of truth for the citizen flow (DEVELOPMENT.md §7.4).
+ * M2: transitions only move between steps. M3–M7 add API calls, events and speech.
+ */
+@Injectable({ providedIn: 'root' })
+export class KioskStore {
+  private readonly _state = signal<KioskState>(fresh());
+  readonly state = this._state.asReadonly();
+
+  readonly step = computed(() => this._state().step);
+  readonly lang = computed(() => this._state().lang);
+  readonly stopped = computed(() => this._state().stopped);
+  readonly voice = signal<VoiceState>('idle');
+
+  /** Header chip index: 0–4 current chip, 5 = all done, null = no header (idle, resume). */
+  readonly progressIndex = computed(() => progressOf(this.step()));
+
+  readonly isListening = computed(() => this.voice() === 'listening' && !this.stopped());
+
+  /** The prompt for the current step and sub-state. */
+  readonly promptKey = computed<PromptKey>(() => {
+    const s = this._state();
+    switch (s.step) {
+      case 'idle': return 'idle.title';
+      case 'greet': return s.heard ? 'greet.ok' : 'greet.hello';
+      case 'aadhaar': return s.scanned ? 'aadhaar.found' : 'aadhaar.place';
+      case 'identity': return s.finger ? 'identity.otp' : 'identity.finger';
+      case 'doc': return s.picked ? 'doc.reading' : 'doc.place';
+      case 'confirm': return s.changed ? 'confirm.mismatch' : 'confirm.read';
+      case 'payment': return 'payment.ask';
+      case 'cash': return s.cashIn >= 50 ? 'cash.received' : 'cash.insert';
+      case 'upi': return s.upiPaid ? 'upi.received' : 'upi.scan';
+      case 'submitting': return 'submitting.working';
+      case 'slip': return s.pending ? 'slip.pending' : 'slip.done';
+      case 'resume': return s.resumed ? 'resume.status' : 'resume.show';
+    }
+  });
+
+  // ---- Transitions (stubs: step changes only) ----
+  start() { this.go('greet'); }
+  hear(_text: string) { this.patch({ heard: true }); }
+  setLanguage(lang: Lang) { this.patch({ lang }); }
+  identityScanned(_payload: string) { this.patch({ scanned: true }); }
+  fingerPlaced() { this.patch({ finger: true }); }
+  otpSaid(digits: string) { this.patch({ otp: digits }); }
+  documentPicked(type: DocType) { this.patch({ picked: type }); }
+  documentRead(text: string, type: DocType) { this.patch({ ocrAddress: text, picked: type }); this.go('confirm'); }
+  keepAddress() { this.go('payment'); }
+  correctAddress(_text: string) { this.patch({ changed: true }); }
+  pay(method: PaymentMethod) {
+    if (method === 'later') this.go('slip', { pending: true });
+    else this.go(method);
+  }
+  cashInserted(amount: number) { this.patch({ cashIn: this._state().cashIn + amount }); }
+  submit() { this.go('submitting'); }
+  openResume() { this.go('resume'); }
+  resume(_requestNo: string) { this.patch({ resumed: true }); }
+
+  /** Stop key / stop word: pause and show the overlay. */
+  stop() { this.patch({ stopped: true }); }
+  /** "Continue" on the overlay. */
+  continue() { this.patch({ stopped: false }); }
+  /** "Start over" / done: back to idle in the kiosk's default language. */
+  reset() { this._state.set(fresh()); this.voice.set('idle'); }
+
+  /** Jump straight to a step (dev panel, and later inactivity/resume logic). */
+  goTo(step: StepId) { this.go(step); }
+
+  /** Dev panel only: set sub-state flags directly. */
+  devSet(p: Partial<KioskState>) { this.patch(p); }
+
+  private go(step: StepId, extra: Partial<KioskState> = {}) {
+    this.patch({ step, stopped: false, ...extra });
+  }
+
+  private patch(p: Partial<KioskState>) {
+    this._state.update(s => ({ ...s, ...p }));
+  }
+}
