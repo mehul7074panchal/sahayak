@@ -65,7 +65,8 @@ Deadline: **30 Nov 2026, 11:59 pm IST, one submission only.** Target: submit by 
 ## 3. Prerequisites
 
 - Docker Desktop (Compose v2.24+ for optional `env_file`).
-- For local dev without Docker: Node.js 22 LTS (or the version Angular 22 requires — check `ng version`), .NET 11 SDK, Chrome.
+- For local dev without Docker: Node.js `^22.22.3 || ^24.15.0` (Angular 22.3 refuses older versions), .NET 11 SDK, Chrome.
+- Dev ports: API `http://localhost:5080` (`launchSettings.json`), Angular `http://localhost:4200` (proxies `/api` to 5080).
 - Chrome is the supported browser (Web Speech API). `localhost` counts as a secure context, so mic and camera work over http on localhost.
 
 ---
@@ -387,6 +388,8 @@ services:
       - SARVAM_API_KEY=${SARVAM_API_KEY:-}
       - AZURE_DI_ENDPOINT=${AZURE_DI_ENDPOINT:-}
       - AZURE_DI_KEY=${AZURE_DI_KEY:-}
+      - SPEECH_PROVIDER=${SPEECH_PROVIDER:-}
+      - OCR_PROVIDER=${OCR_PROVIDER:-}
     volumes:
       - sahayak-data:/data
     healthcheck:
@@ -405,15 +408,17 @@ volumes:
 ```
 
 (Compose reads `.env` automatically for `${…}`; with no `.env` the defaults apply → mock mode.)
-Check the healthcheck tool exists in the final API image; if `wget` is missing, use `curl` or add a tiny `--health` mode instead.
+The API runtime image is Alpine, which ships busybox `wget`, so the healthcheck works as written (the Ubuntu-based `aspnet` image has neither `wget` nor `curl`).
 
-**`api/Dockerfile`**: multi-stage `mcr.microsoft.com/dotnet/sdk:11.0` → `mcr.microsoft.com/dotnet/aspnet:11.0`, `ASPNETCORE_HTTP_PORTS=8080`, `mkdir /data`.
+**`api/Dockerfile`**: multi-stage `mcr.microsoft.com/dotnet/sdk:11.0.100` → `mcr.microsoft.com/dotnet/aspnet:11.0.0-alpine3.24`, `ASPNETCORE_HTTP_PORTS=8080`, `mkdir /data` owned by the image's non-root `app` user (`$APP_UID`), and the container runs as that user.
 
-**`web/Dockerfile`**: multi-stage `node:22-alpine` (`npm ci && npm run build`) → `nginx:alpine`, copy `dist/web/browser` to `/usr/share/nginx/html`, copy `nginx.conf`.
+**`web/Dockerfile`**: multi-stage `node:22.23.5-alpine` (`npm ci && npm run build`) → `nginx:1.31.10-alpine`, copy `dist/web/browser` to `/usr/share/nginx/html`, copy `nginx.conf`.
 
 **`web/nginx.conf`**: SPA fallback (`try_files $uri /index.html`), `location /api/ { proxy_pass http://api:8080; client_max_body_size 10m; }`, long cache for hashed assets, correct MIME for `.wasm`.
 
-Pin image tags (`:11.0`, `node:22-alpine`, `nginx:1.27-alpine` or current) so the build is the same on the judges' machine.
+Image tags are pinned (`sdk:11.0.100`, `aspnet:11.0.0-alpine3.24`, `node:22.23.5-alpine`, `nginx:1.31.10-alpine`) so the build is the same on the judges' machine.
+
+`api/.dockerignore` (`bin/`, `obj/`, `*.db`) and `web/.dockerignore` (`node_modules`, `dist`, `.angular`) keep local build output and databases out of the images.
 
 ---
 
