@@ -1,0 +1,525 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<title>Sahayak kiosk, desk with avatar</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;600;700&family=Noto+Sans+Devanagari:wght@400;600;700&family=Noto+Sans+Gujarati:wght@400;600;700&display=swap">
+<style>
+body{margin:0}
+a{color:#0A2A5E}a:hover{color:#1D4ED8}
+button{font-family:inherit;cursor:pointer}
+@keyframes ring{0%{box-shadow:0 0 0 0 rgba(255,198,41,.6)}70%{box-shadow:0 0 0 22px rgba(255,198,41,0)}100%{box-shadow:0 0 0 0 rgba(255,198,41,0)}}
+.ring{animation:ring 1.6s infinite}
+@keyframes talk{0%,100%{transform:scaleY(.25)}50%{transform:scaleY(1)}}
+.talk{transform-box:fill-box;transform-origin:center;animation:talk .26s infinite}
+@keyframes blink{0%,93%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
+.blink{transform-box:fill-box;transform-origin:center;animation:blink 4.2s infinite}
+@keyframes breathe{0%,100%{transform:translateY(0)}50%{transform:translateY(3px)}}
+.breathe{animation:breathe 3.6s ease-in-out infinite}
+@keyframes wave{0%,100%{opacity:.25}50%{opacity:1}}
+.wave1{animation:wave .8s infinite}.wave2{animation:wave .8s .2s infinite}.wave3{animation:wave .8s .4s infinite}
+@keyframes capin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.capin{animation:capin .25s ease-out}
+@keyframes drain{from{width:100%}to{width:0}}
+.drain{animation:drain 5s linear forwards}
+@keyframes spin{to{transform:rotate(360deg)}}
+.spin{animation:spin 1s linear infinite}
+@keyframes pop{0%{transform:scale(.4);opacity:0}70%{transform:scale(1.12);opacity:1}100%{transform:scale(1)}}
+.pop{animation:pop .5s ease-out both}
+@keyframes fillup{from{width:0}to{width:100%}}
+.fillup{animation:fillup 1.7s linear forwards}
+</style>
+</helmet>
+<div style="position: relative; width: 1024px; height: 768px; box-sizing: border-box; background: #EEF3FA; color: #0A2A5E; font-family: 'Noto Sans', 'Noto Sans Devanagari', 'Noto Sans Gujarati', sans-serif; display: flex; flex-direction: column">
+
+<div style="height: 92px; padding: 0 28px; background: #0A2A5E; color: #FFFFFF; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0">
+<div style="display: flex; align-items: center; gap: 12px; width: 230px">
+<div style="width: 40px; height: 40px; border-radius: 10px; background: #FFC629; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0A2A5E" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"></rect><path d="M5 11a7 7 0 0 0 14 0M12 18v3"></path></svg></div>
+<div><div style="font-size: 21px; font-weight: 700; line-height: 1.1">सहायक</div><div style="font-size: 12px; color: #BFD3F2">Surat kiosk 01</div></div>
+</div>
+<sc-if value="{{ showProgress }}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-direction: column; align-items: center; gap: 6px">
+<div style="display: flex; align-items: flex-start">
+<sc-for list="{{ steps }}" as="item" hint-placeholder-count="5">
+<div style="display: flex; align-items: flex-start">
+<div style="width: 76px; display: flex; flex-direction: column; align-items: center; gap: 4px">
+<div style="{{ item.dotStyle }}">{{ item.mark }}</div>
+<div style="{{ item.labelStyle }}">{{ item.label }}</div>
+</div>
+<sc-if value="{{ item.hasLine }}" hint-placeholder-val="{{ true }}"><div style="{{ item.lineStyle }}"></div></sc-if>
+</div>
+</sc-for>
+</div>
+<div style="font-size: 14px; font-weight: 700; color: #FFC629">{{ stepText }}</div>
+</div>
+</sc-if>
+<div style="width: 230px; display: flex; justify-content: flex-end"><div style="padding: 7px 16px; border-radius: 999px; border: 2px solid #FFC629; color: #FFC629; font-size: 16px; font-weight: 700">{{ langLabel }}</div></div>
+</div>
+
+<div style="flex: 1; min-height: 0; display: flex; gap: 20px; padding: 18px 24px 0">
+
+<div style="width: 300px; flex-shrink: 0; border-radius: 20px; background: #FFFFFF; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px">
+<svg class="breathe" width="250" height="300" viewBox="0 0 280 336" role="img" aria-label="Sahayak, an illustrated machine assistant">
+<circle cx="140" cy="150" r="128" fill="#DCE7F7"></circle>
+<path d="M30 336c6-70 50-106 110-106s104 36 110 106z" fill="#1E4C8F"></path>
+<path d="M112 232l28 30 28-30" fill="#FFFFFF"></path>
+<rect x="166" y="270" width="58" height="24" rx="5" fill="#FFC629"></rect>
+<text x="195" y="287" text-anchor="middle" font-size="13" font-weight="700" fill="#0A2A5E" font-family="Noto Sans Devanagari, sans-serif">सहायक</text>
+<rect x="122" y="196" width="36" height="40" rx="10" fill="#C98B5C"></rect>
+<ellipse cx="78" cy="132" rx="11" ry="16" fill="#C98B5C"></ellipse>
+<ellipse cx="202" cy="132" rx="11" ry="16" fill="#C98B5C"></ellipse>
+<ellipse cx="140" cy="128" rx="62" ry="74" fill="#D9A06F"></ellipse>
+<path d="M78 118c0-46 28-70 62-70s64 22 64 68c-10-20-28-30-48-32-16 12-46 18-78 34z" fill="#2B1D14"></path>
+<path d="M104 112q12-8 24 0M152 112q12-8 24 0" stroke="#2B1D14" stroke-width="4" fill="none" stroke-linecap="round"></path>
+<ellipse class="blink" cx="116" cy="130" rx="7" ry="9" fill="#2B1D14"></ellipse>
+<ellipse class="blink" cx="164" cy="130" rx="7" ry="9" fill="#2B1D14"></ellipse>
+<path d="M140 136q-6 16 2 20" stroke="#B07A50" stroke-width="3" fill="none" stroke-linecap="round"></path>
+<sc-if value="{{ avatarSpeaking }}" hint-placeholder-val="{{ false }}">
+<ellipse class="talk" cx="140" cy="172" rx="16" ry="11" fill="#7A2E2E"></ellipse>
+</sc-if>
+<sc-if value="{{ avatarQuiet }}" hint-placeholder-val="{{ true }}">
+<path d="M122 168q18 16 36 0" stroke="#7A2E2E" stroke-width="4" fill="none" stroke-linecap="round"></path>
+</sc-if>
+</svg>
+<div style="font-size: 22px; font-weight: 700">सहायक</div>
+<div style="font-size: 14px; color: #3B4A63; margin-top: -6px">मशीन सहायक · Machine assistant</div>
+<div style="height: 40px; display: flex; align-items: center">
+<sc-if value="{{ avatarSpeaking }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: 999px; background: #E8EEFC; font-size: 15px; font-weight: 700"><span class="wave1" style="width: 5px; height: 14px; border-radius: 3px; background: #1D4ED8"></span><span class="wave2" style="width: 5px; height: 20px; border-radius: 3px; background: #1D4ED8"></span><span class="wave3" style="width: 5px; height: 14px; border-radius: 3px; background: #1D4ED8"></span>बोल रहा है</div>
+</sc-if>
+<sc-if value="{{ avatarListening }}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: 999px; background: #FFF4D6; color: #5C3D00; font-size: 15px; font-weight: 700"><span class="ring" style="width: 10px; height: 10px; border-radius: 50%; background: #FFC629"></span>सुन रहा हूँ</div>
+</sc-if>
+</div>
+</div>
+
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column">
+<div style="padding: 6px 4px 0">
+<div style="font-size: 30px; font-weight: 700; line-height: 1.28">{{ prompt }}</div>
+<div style="font-size: 15px; color: #3B4A63; margin-top: 6px">{{ sub }}</div>
+</div>
+<div style="flex: 1; min-height: 0; padding: 14px 0; display: flex; align-items: center; justify-content: center">
+
+<sc-if value="{{ isIdle }}" hint-placeholder-val="{{ true }}">
+<div style="width: 100%; display: flex; flex-direction: column; gap: 14px">
+<button onClick="{{ start }}" class="ring" style="height: 84px; border-radius: 14px; border: none; background: #0A2A5E; color: #FFFFFF; display: flex; align-items: center; gap: 16px; padding: 0 22px; font-size: 24px; font-weight: 700"><span style="width: 52px; height: 52px; border-radius: 50%; background: #FFC629; display: flex; align-items: center; justify-content: center"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#0A2A5E" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"></rect><path d="M5 11a7 7 0 0 0 14 0M12 18v3"></path></svg></span><span style="flex: 1; text-align: left">बोलिए · બોલો · Speak</span></button>
+<button onClick="{{ toResume }}" style="height: 72px; border-radius: 14px; border: none; background: #FFFFFF; color: #0A2A5E; display: flex; align-items: center; gap: 16px; padding: 0 22px; font-size: 21px; font-weight: 700"><span style="width: 48px; height: 48px; border-radius: 10px; background: #E8EEFC; display: flex; align-items: center; justify-content: center"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#0A2A5E" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect><path d="M14 14h3v3h-3zM20 14v7M14 20h3"></path></svg></span><span style="flex: 1; text-align: left">पर्ची से स्थिति देखें</span></button>
+</div>
+</sc-if>
+
+<sc-if value="{{ isGreet }}" hint-placeholder-val="{{ false }}">
+<div style="width: 100%">
+<sc-if value="{{ notHeard }}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-direction: column; gap: 12px">
+<div style="font-size: 16px; color: #3B4A63">बोलिए, या भाषा छूइए</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+<button style="height: 72px; border-radius: 12px; border: 4px solid #FFC629; background: #FFFFFF; color: #0A2A5E; font-size: 22px; font-weight: 700">ગુજરાતી</button>
+<button onClick="{{ hear }}" style="height: 72px; border-radius: 12px; border: 4px solid #FFFFFF; background: #FFFFFF; color: #0A2A5E; font-size: 22px; font-weight: 700">हिंदी</button>
+<button onClick="{{ hear }}" style="height: 72px; border-radius: 12px; border: 4px solid #FFFFFF; background: #FFFFFF; color: #0A2A5E; font-size: 22px; font-weight: 700">English</button>
+<button onClick="{{ hear }}" style="height: 72px; border-radius: 12px; border: 4px solid #FFFFFF; background: #FFFFFF; color: #0A2A5E; font-size: 22px; font-weight: 700">मराठी</button>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{ heard }}" hint-placeholder-val="{{ false }}">
+<div style="padding: 24px 28px; border-radius: 16px; background: #FFFFFF; display: flex; align-items: center; gap: 18px">
+<div style="width: 60px; height: 60px; border-radius: 50%; background: #1F9D55; display: flex; align-items: center; justify-content: center; flex-shrink: 0"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M5 12l5 5L20 7"></path></svg></div>
+<div><div style="font-size: 24px; font-weight: 700">काम: आधार में पता बदलना</div><div style="font-size: 17px; color: #3B4A63; margin-top: 4px">भाषा: हिंदी</div></div>
+</div>
+</sc-if>
+</div>
+</sc-if>
+
+<sc-if value="{{ isAadhaar }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; align-items: center; gap: 18px">
+<sc-if value="{{ notScanned }}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-direction: column; align-items: center; gap: 18px">
+<svg width="260" height="154" viewBox="0 0 320 190" role="img" aria-label="Aadhaar card on the scanner"><rect x="10" y="110" width="300" height="70" rx="14" fill="#D5DFEE" stroke="#0A2A5E" stroke-width="2"></rect><rect x="40" y="124" width="240" height="8" rx="4" fill="#FFC629"></rect><g transform="rotate(-6 160 70)"><rect x="70" y="20" width="180" height="110" rx="10" fill="#FFFFFF" stroke="#0A2A5E" stroke-width="2"></rect><circle cx="105" cy="62" r="18" fill="#E8EEFC" stroke="#0A2A5E" stroke-width="2"></circle><rect x="134" y="48" width="70" height="8" rx="4" fill="#9CA3AF"></rect><rect x="134" y="64" width="50" height="8" rx="4" fill="#D9DEE5"></rect><rect x="196" y="88" width="34" height="34" fill="none" stroke="#0A2A5E" stroke-width="2"></rect><rect x="202" y="94" width="8" height="8" fill="#0A2A5E"></rect><rect x="216" y="108" width="8" height="8" fill="#0A2A5E"></rect></g></svg>
+<button onClick="{{ scanCard }}" style="width: 420px; height: 68px; border-radius: 12px; border: none; background: #0A2A5E; color: #FFFFFF; font-size: 20px; font-weight: 700">नमूना आधार कार्ड इस्तेमाल करें</button>
+</div>
+</sc-if>
+<sc-if value="{{ scanned }}" hint-placeholder-val="{{ false }}">
+<div style="width: 520px; padding: 24px 28px; border-radius: 16px; background: #FFFFFF; display: flex; align-items: center; gap: 22px">
+<div style="width: 86px; height: 86px; border-radius: 12px; background: #E8EEFC; display: flex; align-items: center; justify-content: center"><svg width="50" height="50" viewBox="0 0 24 24" fill="none" stroke="#0A2A5E" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"></path></svg></div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<div style="font-size: 24px; font-weight: 700">रमेश कुमार (नमूना)</div>
+<div style="font-size: 21px; letter-spacing: 2px">XXXX XXXX 1234</div>
+<div style="color: #1F7A45; font-size: 17px; font-weight: 700">पहचान मिल गई</div>
+</div>
+</div>
+</sc-if>
+</div>
+</sc-if>
+
+<sc-if value="{{ isIdentity }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; gap: 18px">
+<button onClick="{{ fingerTap }}" style="{{ fingerBox }}"><svg width="86" height="86" viewBox="0 0 24 24" fill="none" stroke="#0A2A5E" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M6.5 7.5A7 7 0 0 1 19 11v2"></path><path d="M5 12a7 7 0 0 1 .3-2"></path><path d="M9 20c-1.5-2-2-4-2-7a5 5 0 0 1 10 0v1"></path><path d="M12 13v2c0 2.5 1 4.5 2.5 6"></path><path d="M9.5 13a2.5 2.5 0 0 1 5 0c0 3 .5 5 2 7"></path></svg><span style="font-size: 18px; font-weight: 700; color: #0A2A5E">{{ fingerText }}</span></button>
+<div style="width: 370px; padding: 22px; border-radius: 16px; background: #FFFFFF; display: flex; flex-direction: column; gap: 14px; justify-content: center">
+<div style="font-size: 16px; color: #3B4A63">OTP भेजा गया: ******7890</div>
+<div style="display: flex; gap: 8px"><sc-for list="{{ otpDigits }}" as="o" hint-placeholder-count="6"><div style="width: 46px; height: 60px; border-radius: 10px; border: 2px solid #0A2A5E; display: flex; align-items: center; justify-content: center; font-size: 28px; font-weight: 700">{{ o.d }}</div></sc-for></div>
+<div style="font-size: 15px; color: #3B4A63">OTP बोलिए, या स्क्रीन पर लिखिए</div>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ isDoc }}" hint-placeholder-val="{{ false }}">
+<div style="width: 100%; display: flex; flex-direction: column; gap: 14px">
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+<button onClick="{{ pickBill }}" style="{{ billStyle }}"><span style="width: 64px; height: 64px; border-radius: 12px; background: #FDF3E6; display: flex; align-items: center; justify-content: center; flex-shrink: 0"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#B45309" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M9 18h6M10 21h4"></path><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"></path></svg></span><span style="flex: 1; text-align: left">बिजली बिल</span></button>
+<button onClick="{{ pickVoter }}" style="{{ voterStyle }}"><span style="width: 64px; height: 64px; border-radius: 12px; background: #E8EEFC; display: flex; align-items: center; justify-content: center; flex-shrink: 0"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#1D4ED8" stroke-width="1.9" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"></rect><circle cx="9" cy="11" r="2.5"></circle><path d="M5.5 16.5c.8-1.6 2-2.5 3.5-2.5s2.7.9 3.5 2.5M15 10h3M15 13h3"></path></svg></span><span style="flex: 1; text-align: left">वोटर कार्ड</span></button>
+<button onClick="{{ pickRation }}" style="{{ rationStyle }}"><span style="width: 64px; height: 64px; border-radius: 12px; background: #E7F5EC; display: flex; align-items: center; justify-content: center; flex-shrink: 0"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#15803D" stroke-width="1.9" aria-hidden="true"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3V4z"></path><path d="M5 17a3 3 0 0 1 3-3h11M9 8h6"></path></svg></span><span style="flex: 1; text-align: left">राशन कार्ड</span></button>
+<button onClick="{{ pickRent }}" style="{{ rentStyle }}"><span style="width: 64px; height: 64px; border-radius: 12px; background: #F1ECFD; display: flex; align-items: center; justify-content: center; flex-shrink: 0"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#7C3AED" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"></path><path d="M5 10v10h14V10M10 20v-5h4v5"></path></svg></span><span style="flex: 1; text-align: left">किराया करार</span></button>
+</div>
+<sc-if value="{{ notPicked }}" hint-placeholder-val="{{ true }}">
+<button onClick="{{ pickBill }}" style="align-self: center; height: 52px; padding: 0 24px; border-radius: 12px; border: 2px solid #0A2A5E; background: transparent; color: #0A2A5E; font-size: 18px; font-weight: 700">नमूना बिजली बिल इस्तेमाल करें</button>
+</sc-if>
+<sc-if value="{{ picked }}" hint-placeholder-val="{{ false }}">
+<div style="align-self: center; width: 420px; display: flex; flex-direction: column; gap: 8px; align-items: center">
+<div style="font-size: 18px; font-weight: 700">कागज़ पढ़ रहे हैं…</div>
+<div style="width: 100%; height: 12px; border-radius: 6px; background: #D5DFEE; overflow: hidden"><div class="fillup" style="height: 100%; background: #0A2A5E"></div></div>
+</div>
+</sc-if>
+</div>
+</sc-if>
+
+<sc-if value="{{ isConfirm }}" hint-placeholder-val="{{ false }}">
+<div style="width: 100%; display: flex; flex-direction: column; gap: 14px">
+<div style="padding: 20px 24px; border-radius: 16px; background: #FFFFFF">
+<div style="font-size: 15px; color: #3B4A63">बिजली बिल से पढ़ा गया नया पता</div>
+<div style="font-size: 27px; font-weight: 700; line-height: 1.35; margin-top: 6px">प्लॉट 14, शांति नगर सोसाइटी<br>उधना, सूरत, गुजरात 394210</div>
+</div>
+<sc-if value="{{ notChanged }}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-direction: column; gap: 12px">
+<div style="height: 8px; border-radius: 4px; background: #D5DFEE; overflow: hidden"><div class="drain" style="height: 100%; background: #0A2A5E"></div></div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px">
+<button onClick="{{ changeAddress }}" style="height: 66px; border-radius: 12px; border: 2px solid #0A2A5E; background: #FFFFFF; color: #0A2A5E; font-size: 20px; font-weight: 700">पता बदलना है</button>
+<button onClick="{{ keepAddress }}" style="height: 66px; border-radius: 12px; border: none; background: #1F9D55; color: #FFFFFF; font-size: 20px; font-weight: 700">ठीक है, आगे (5 सेकंड)</button>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{ changed }}" hint-placeholder-val="{{ false }}">
+<div style="padding: 16px 20px; border-radius: 14px; background: #FFF4D6; color: #5C3D00; display: flex; justify-content: space-between; align-items: center; gap: 16px">
+<div style="font-size: 18px; font-weight: 700">यह पता कागज़ से मेल नहीं खाता। आगे बढ़ने पर “अपुष्ट” लिखा जाएगा।</div>
+<button onClick="{{ continueUnverified }}" style="height: 58px; padding: 0 20px; border-radius: 12px; border: none; background: #0A2A5E; color: #FFFFFF; font-size: 17px; font-weight: 700; flex-shrink: 0">फिर भी आगे</button>
+</div>
+</sc-if>
+</div>
+</sc-if>
+
+<sc-if value="{{ isPayment }}" hint-placeholder-val="{{ false }}">
+<div style="width: 100%; display: flex; flex-direction: column; gap: 14px">
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px">
+<button onClick="{{ payUpi }}" style="height: 150px; border-radius: 14px; border: none; background: #FFFFFF; color: #0A2A5E; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px"><svg width="60" height="60" viewBox="0 0 24 24" fill="none" stroke="#0A2A5E" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect><path d="M14 14h3v3h-3zM20 14v7M14 20h3"></path></svg><span style="font-size: 24px; font-weight: 700">UPI</span></button>
+<button onClick="{{ payCash }}" style="height: 150px; border-radius: 14px; border: none; background: #FFFFFF; color: #0A2A5E; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px"><svg width="60" height="60" viewBox="0 0 24 24" fill="none" stroke="#15803D" stroke-width="1.8" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"></rect><circle cx="12" cy="12" r="3"></circle><path d="M6 9v.01M18 15v.01"></path></svg><span style="font-size: 24px; font-weight: 700">नकद</span></button>
+</div>
+<button onClick="{{ payLater }}" style="align-self: center; height: 52px; padding: 0 24px; border-radius: 12px; border: 2px solid #0A2A5E; background: transparent; color: #0A2A5E; font-size: 18px; font-weight: 600">अभी नहीं, बाद में दूँगा</button>
+</div>
+</sc-if>
+
+<sc-if value="{{ isCash }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; align-items: center; gap: 32px">
+<svg width="200" height="160" viewBox="0 0 260 200" role="img" aria-label="Note slot"><rect x="10" y="80" width="240" height="110" rx="16" fill="#D5DFEE" stroke="#0A2A5E" stroke-width="2"></rect><rect x="40" y="100" width="180" height="12" rx="6" fill="#0A2A5E"></rect><rect x="70" y="20" width="120" height="70" rx="6" fill="#E7F5EC" stroke="#1F9D55" stroke-width="2"></rect><circle cx="130" cy="55" r="14" fill="none" stroke="#1F9D55" stroke-width="2"></circle><path d="M130 116v40M118 144l12 12 12-12" fill="none" stroke="#B45309" stroke-width="3" stroke-linecap="round"></path></svg>
+<div style="display: flex; flex-direction: column; gap: 14px">
+<div style="font-size: 17px; color: #3B4A63">डाले गए</div>
+<div style="font-size: 54px; font-weight: 700">₹{{ cashIn }} <span style="font-size: 26px; color: #3B4A63">/ ₹50</span></div>
+<sc-if value="{{ cashWaiting }}" hint-placeholder-val="{{ true }}"><button onClick="{{ insertCash }}" style="height: 58px; padding: 0 22px; border-radius: 12px; border: none; background: #0A2A5E; color: #FFFFFF; font-size: 18px; font-weight: 700">₹50 का नोट डालिए (नमूना)</button></sc-if>
+<sc-if value="{{ cashDone }}" hint-placeholder-val="{{ false }}"><div style="font-size: 22px; font-weight: 700; color: #1F7A45">फीस मिल गई</div></sc-if>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ isUpi }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; align-items: center; gap: 36px">
+<svg width="200" height="200" viewBox="0 0 29 29" role="img" aria-label="Sample UPI QR code" style="border-radius: 12px; padding: 12px; background: #FFFFFF"><path d="M0 0h7v7H0zM2 2v3h3V2zM22 0h7v7h-7zM24 2v3h3V2zM0 22h7v7H0zM2 24v3h3v-3zM9 1h2v2H9zM13 0h3v2h-3zM18 2h2v3h-2zM10 5h4v2h-4zM9 9h3v2H9zM14 9h2v4h-2zM18 8h3v2h-3zM23 9h4v2h-4zM1 10h4v2H1zM6 13h3v2H6zM10 14h3v3h-3zM17 13h4v2h-4zM24 13h2v4h-2zM2 16h3v2H2zM14 17h2v2h-2zM19 17h3v3h-3zM9 20h4v2H9zM15 21h3v2h-3zM23 20h4v2h-4zM10 24h2v4h-2zM14 25h4v2h-4zM20 24h3v3h-3zM25 25h3v3h-3z" fill="#0A2A5E"></path></svg>
+<div style="display: flex; flex-direction: column; gap: 12px">
+<div style="font-size: 48px; font-weight: 700">₹50</div>
+<sc-if value="{{ upiWaiting }}" hint-placeholder-val="{{ true }}"><div style="font-size: 18px; color: #3B4A63">किसी भी UPI ऐप से स्कैन कीजिए…</div></sc-if>
+<sc-if value="{{ upiPaid }}" hint-placeholder-val="{{ false }}"><div style="font-size: 22px; font-weight: 700; color: #1F7A45">भुगतान मिल गया</div></sc-if>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ isSubmitting }}" hint-placeholder-val="{{ false }}">
+<div style="width: 100%; display: flex; align-items: center; gap: 24px">
+<div style="width: 360px; padding: 20px 22px; border-radius: 16px; background: #FFFFFF; display: flex; flex-direction: column; gap: 14px">
+<sc-for list="{{ checks }}" as="c" hint-placeholder-count="4">
+<div style="display: flex; align-items: center; gap: 14px">
+<div style="{{ c.dotStyle }}">{{ c.mark }}</div>
+<div style="{{ c.labelStyle }}">{{ c.label }}</div>
+</div>
+</sc-for>
+</div>
+<div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 14px">
+<sc-if value="{{ notAllDone }}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-direction: column; align-items: center; gap: 14px">
+<div class="spin" style="width: 110px; height: 110px; border-radius: 50%; border: 10px solid #D5DFEE; border-top-color: #0A2A5E; box-sizing: border-box"></div>
+<div style="font-size: 20px; font-weight: 700">जमा कर रहे हैं…</div>
+</div>
+</sc-if>
+<sc-if value="{{ allDone }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; align-items: center; gap: 14px">
+<div class="pop" style="width: 140px; height: 140px; border-radius: 50%; background: #1F9D55; display: flex; align-items: center; justify-content: center"><svg width="84" height="84" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"></path></svg></div>
+<div style="font-size: 30px; font-weight: 700; color: #1F7A45">काम हो गया!</div>
+</div>
+</sc-if>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ isSlip }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; align-items: center; gap: 20px">
+<div style="width: 380px; padding: 20px 22px; border-radius: 10px; background: #FFFFFF; border: 2px dashed #9CA3AF; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; justify-content: space-between; align-items: center"><div style="font-size: 19px; font-weight: 700">सहायक · पर्ची</div><svg width="54" height="54" viewBox="0 0 29 29" role="img" aria-label="Slip QR code"><path d="M0 0h7v7H0zM2 2v3h3V2zM22 0h7v7h-7zM24 2v3h3V2zM0 22h7v7H0zM2 24v3h3v-3zM9 1h2v2H9zM13 0h3v2h-3zM10 5h4v2h-4zM14 9h2v4h-2zM1 10h4v2H1zM10 14h3v3h-3zM17 13h4v2h-4zM19 17h3v3h-3zM9 20h4v2H9zM15 21h3v2h-3zM14 25h4v2h-4zM25 25h3v3h-3z" fill="#0A2A5E"></path></svg></div>
+<div style="display: grid; grid-template-columns: 110px 1fr; row-gap: 7px; font-size: 16px">
+<div style="color: #3B4A63">अनुरोध नं.</div><div style="font-weight: 700">SHY-482913</div>
+<div style="color: #3B4A63">काम</div><div>आधार पता बदलना</div>
+<div style="color: #3B4A63">स्थिति</div><div style="{{ slipStatusStyle }}">{{ slipStatus }}</div>
+<div style="color: #3B4A63">समय</div><div>7–10 दिन</div>
+<div style="color: #3B4A63">अगला कदम</div><div>{{ slipNext }}</div>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 12px; width: 210px">
+<div style="font-size: 16px; color: #3B4A63">पर्ची नीचे से निकल रही है…</div>
+<button onClick="{{ newTask }}" style="height: 66px; border-radius: 12px; border: none; background: #1F9D55; color: #FFFFFF; font-size: 20px; font-weight: 700">हो गया</button>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ isResume }}" hint-placeholder-val="{{ false }}">
+<div style="width: 100%; display: flex; flex-direction: column; align-items: center; gap: 18px">
+<sc-if value="{{ notSlipScanned }}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-direction: column; align-items: center; gap: 18px">
+<svg width="140" height="140" viewBox="0 0 24 24" fill="none" stroke="#0A2A5E" stroke-width="1.2" aria-hidden="true"><path d="M3 7V4h3M18 4h3v3M21 17v3h-3M6 20H3v-3"></path><rect x="7" y="7" width="4" height="4"></rect><rect x="13" y="7" width="4" height="4"></rect><rect x="7" y="13" width="4" height="4"></rect><path d="M13 13h2v2h-2zM16 16h1v1"></path></svg>
+<button onClick="{{ scanSlip }}" style="width: 420px; height: 68px; border-radius: 12px; border: none; background: #0A2A5E; color: #FFFFFF; font-size: 20px; font-weight: 700">नमूना पर्ची इस्तेमाल करें</button>
+</div>
+</sc-if>
+<sc-if value="{{ slipScanned }}" hint-placeholder-val="{{ false }}">
+<div style="width: 100%; padding: 22px; border-radius: 16px; background: #FFFFFF; display: flex; flex-direction: column; align-items: center; gap: 18px">
+<div style="font-size: 16px; color: #3B4A63">अनुरोध नं. SHY-482913 · आधार पता बदलना</div>
+<div style="display: flex; align-items: flex-start">
+<div style="width: 140px; display: flex; flex-direction: column; align-items: center; gap: 8px"><div style="width: 44px; height: 44px; border-radius: 50%; background: #1F9D55; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 700">✓</div><div style="font-size: 17px; font-weight: 700">जमा हुआ</div></div>
+<div style="width: 50px; height: 4px; background: #1F9D55; margin-top: 20px"></div>
+<div style="width: 140px; display: flex; flex-direction: column; align-items: center; gap: 8px"><div style="width: 44px; height: 44px; border-radius: 50%; background: #FFC629; color: #0A2A5E; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 700">2</div><div style="font-size: 17px; font-weight: 700">जाँच में</div></div>
+<div style="width: 50px; height: 4px; background: #D9DEE5; margin-top: 20px"></div>
+<div style="width: 140px; display: flex; flex-direction: column; align-items: center; gap: 8px"><div style="width: 44px; height: 44px; border-radius: 50%; background: #EEF1F5; color: #3B4A63; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 700">3</div><div style="font-size: 17px; color: #3B4A63">पूरा</div></div>
+</div>
+<button onClick="{{ newTask }}" style="width: 240px; height: 60px; border-radius: 12px; border: none; background: #1F9D55; color: #FFFFFF; font-size: 19px; font-weight: 700">ठीक है</button>
+</div>
+</sc-if>
+</div>
+</sc-if>
+
+</div>
+</div>
+</div>
+
+<div style="height: 60px; display: flex; align-items: center; justify-content: center; flex-shrink: 0">
+<sc-if value="{{ capOn }}" hint-placeholder-val="{{ true }}">
+<div class="capin" style="max-width: 900px; padding: 9px 20px; border-radius: 10px; background: rgba(0,0,0,0.78); display: flex; align-items: center; gap: 12px">
+<span style="{{ capWhoStyle }}">{{ capWho }}</span>
+<span style="font-size: 21px; font-weight: 600; color: #FFFFFF">{{ capText }}</span>
+</div>
+</sc-if>
+</div>
+
+<div style="height: 100px; padding: 0 28px; background: #0A2A5E; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0">
+<button onClick="{{ stop }}" style="width: 200px; height: 64px; border-radius: 12px; border: none; background: #D93A3A; color: #FFFFFF; font-size: 21px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 10px"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 11V6a1.5 1.5 0 0 1 3 0v5M10 10V4.5a1.5 1.5 0 0 1 3 0V10M13 10V5.5a1.5 1.5 0 0 1 3 0V12"></path><path d="M16 9.5a1.5 1.5 0 0 1 3 0V14a7 7 0 0 1-7 7h-.5a6 6 0 0 1-5-2.7L4 14.5a1.5 1.5 0 0 1 2.4-1.8L7 13.5"></path></svg>रुकिए</button>
+<div style="display: flex; align-items: center; gap: 14px">
+<button onClick="{{ speak }}" class="{{ micClass }}" aria-label="बोलिए" style="width: 76px; height: 76px; border-radius: 50%; border: none; background: #FFFFFF; display: flex; align-items: center; justify-content: center"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#0A2A5E" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"></rect><path d="M5 11a7 7 0 0 0 14 0M12 18v3"></path></svg></button>
+<div style="width: 140px; font-size: 17px; font-weight: 700; color: #FFC629">{{ micCaption }}</div>
+</div>
+<button onClick="{{ repeat }}" style="width: 200px; height: 64px; border-radius: 12px; border: none; background: #FFC629; color: #0A2A5E; font-size: 21px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 10px"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#0A2A5E" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 0 1 14-5.3L20 9M20 4v5h-5"></path><path d="M20 12a8 8 0 0 1-14 5.3L4 15M4 20v-5h5"></path></svg>फिर से</button>
+</div>
+
+<sc-if value="{{ stopped }}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; left: 0; top: 0; width: 1024px; height: 768px; background: rgba(0,0,0,0.6); display: flex; align-items: center; justify-content: center">
+<div style="width: 540px; padding: 34px; border-radius: 18px; background: #FFFFFF; display: flex; flex-direction: column; gap: 22px; align-items: center">
+<div style="font-size: 30px; font-weight: 700">रुक गए। क्या करना है?</div>
+<div style="width: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px">
+<button onClick="{{ resumeFlow }}" style="height: 68px; border-radius: 12px; border: none; background: #1F9D55; color: #FFFFFF; font-size: 20px; font-weight: 700">जारी रखें</button>
+<button onClick="{{ newTask }}" style="height: 68px; border-radius: 12px; border: 2px solid #0A2A5E; background: #FFFFFF; color: #0A2A5E; font-size: 20px; font-weight: 700">शुरू से</button>
+</div>
+</div>
+</div>
+</sc-if>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1024,"height":768}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.timers = [];
+    this.capTimer = null;
+    this.state = this.fresh('idle');
+  }
+  fresh(s) {
+    return { s: s, heard: false, scanned: false, finger: false, otp: '', picked: '', changed: false, cash: 0, upiPaid: false, unverified: false, pending: false, slipScanned: false, stopped: false, tick: 0, capOn: false, capWho: 'sahayak', capText: '' };
+  }
+  componentDidMount() { this.sayPrompt(); }
+  componentWillUnmount() { this.clear(); clearTimeout(this.capTimer); }
+  clear() { this.timers.forEach((t) => clearTimeout(t)); this.timers = []; }
+  later(fn, ms) { this.timers.push(setTimeout(fn, ms)); }
+  caption(who, text, ms) {
+    clearTimeout(this.capTimer);
+    this.setState({ capOn: true, capWho: who, capText: text });
+    this.capTimer = setTimeout(() => this.setState({ capOn: false }), ms || 3800);
+  }
+  promptOf(st) {
+    return {
+      idle: ['નમસ્તે! હું સહાયક છું. તમારું કામ બોલો', 'Namaste. I’m Sahayak, a machine assistant. Speak in any language, or touch Speak.'],
+      greet: st.heard ? ['ठीक है, आधार में पता बदलते हैं।', 'Okay, let’s change the Aadhaar address. Switched to Hindi.'] : ['હું સહાયક છું, એક મશીન. બોલો, શું કામ છે?', 'I’m Sahayak, a machine. What do you need? Say “stop” any time.'],
+      aadhaar: st.scanned ? ['पहचान मिल गई।', 'Identity found. The Aadhaar number is never read aloud.'] : ['अपना आधार कार्ड स्कैनर पर रखिए', 'Place your Aadhaar card on the scanner.'],
+      identity: st.finger ? ['मोबाइल पर आया OTP बोलिए', 'Say the OTP sent to your mobile ******7890.'] : ['उंगली स्कैनर पर रखिए', 'Place a finger on the scanner, then say the OTP.'],
+      doc: ['नए पते का कोई एक कागज़ रखिए', 'Bill, voter card, ration card or rent agreement.'],
+      confirm: st.changed ? ['यह पता कागज़ से मेल नहीं खाता।', 'The spoken address does not match the document.'] : ['यही नया पता है। कुछ बदलना हो तो बताइए।', 'This is the new address. Say what to change, or I’ll continue.'],
+      payment: ['फीस ₹50 है। UPI या नकद?', 'The fee is ₹50. UPI or cash?'],
+      cash: ['नोट मशीन में डालिए', 'Insert notes into the slot. Change is returned.'],
+      upi: ['QR कोड को अपने फ़ोन से स्कैन कीजिए', 'Scan with any UPI app.'],
+      submitting: st.tick >= 4 ? ['बधाई हो! आपका काम हो गया।', 'Done! Your address update request is submitted.'] : ['आपका काम जमा कर रहा हूँ…', 'Submitting your request. Checking every step.'],
+      slip: st.pending ? ['पर्ची ले लीजिए। फीस बाद में दे सकते हैं।', 'Show this slip at any Sahayak machine to pay and continue.'] : ['काम हो गया! अपनी पर्ची ले लीजिए।', 'Show this slip at any Sahayak machine to check the status.'],
+      resume: st.slipScanned ? ['आपका काम जमा हो चुका है। 3 दिन में पूरा होगा।', 'Your address update is submitted and will be done in 3 days.'] : ['अपनी पर्ची का QR कैमरे को दिखाइए', 'Show the QR on your slip to the camera.']
+    }[st.s];
+  }
+  sayPrompt() { this.caption('sahayak', this.promptOf(this.state)[0]); }
+  go(s, extra) {
+    this.clear();
+    this.setState(Object.assign({ s: s, stopped: false }, extra || {}), () => this.sayPrompt());
+    if (s === 'confirm') this.later(() => { if (!this.state.changed) this.go('payment'); }, 5000);
+    if (s === 'upi') this.later(() => { this.setState({ upiPaid: true }); this.caption('sahayak', 'भुगतान मिल गया।'); this.later(() => this.go('submitting'), 1400); }, 3000);
+    if (s === 'submitting') {
+      this.setState({ tick: 0 });
+      [1, 2, 3].forEach((n) => this.later(() => this.setState({ tick: n }), n * 800));
+      this.later(() => this.setState({ tick: 4 }, () => this.caption('sahayak', 'बधाई हो! आपका काम हो गया।', 3000)), 3200);
+      this.later(() => this.go('slip'), 6000);
+    }
+  }
+  reset() { this.clear(); this.setState(this.fresh('idle'), () => this.sayPrompt()); }
+  rearm() {
+    const st = this.state;
+    this.setState({ stopped: false });
+    if (st.s === 'greet' && st.heard) this.later(() => this.go('aadhaar'), 1200);
+    else if (st.s === 'aadhaar' && st.scanned) this.later(() => this.go('identity'), 1200);
+    else if (st.s === 'identity' && st.otp) this.later(() => this.go('doc'), 1200);
+    else if (st.s === 'doc' && st.picked) this.later(() => this.go('confirm'), 1200);
+    else if (st.s === 'cash' && st.cash >= 50) this.later(() => this.go('submitting'), 1200);
+    else if (st.s === 'confirm' || st.s === 'upi' || st.s === 'submitting') this.go(st.s);
+    else this.sayPrompt();
+  }
+  hear() {
+    this.caption('user', 'मुझे आधार में पता बदलना है', 1800);
+    this.later(() => this.setState({ heard: true }, () => this.sayPrompt()), 1800);
+    this.later(() => this.go('aadhaar'), 4200);
+  }
+  scanCard() { this.setState({ scanned: true }, () => this.sayPrompt()); this.later(() => this.go('identity'), 2000); }
+  fingerTap() { this.setState({ finger: true }, () => this.sayPrompt()); }
+  sayOtp() {
+    this.caption('user', 'चार आठ दो नौ एक तीन', 1800);
+    this.setState({ finger: true, otp: '482913' });
+    this.later(() => this.go('doc'), 2000);
+  }
+  pick(id) {
+    if (this.state.picked) return;
+    this.setState({ picked: id });
+    this.caption('sahayak', 'कागज़ पढ़ रहा हूँ, थोड़ा रुकिए…', 1900);
+    this.later(() => this.go('confirm'), 2000);
+  }
+  change() {
+    this.clear();
+    this.caption('user', 'प्लॉट 41, शांति नगर, पांडेसरा, सूरत', 2000);
+    this.later(() => this.setState({ changed: true }, () => this.sayPrompt()), 2000);
+  }
+  insertCash() { this.setState({ cash: 50 }); this.caption('sahayak', '₹50 मिल गए। धन्यवाद।', 1500); this.later(() => this.go('submitting'), 1600); }
+  speak() {
+    const st = this.state;
+    if (st.s === 'idle') this.go('greet');
+    else if (st.s === 'greet' && !st.heard) this.hear();
+    else if (st.s === 'identity' && !st.otp) this.sayOtp();
+    else if (st.s === 'confirm' && !st.changed) this.change();
+    else if (st.s === 'payment') { this.caption('user', 'नकद', 1000); this.later(() => this.go('cash'), 1000); }
+  }
+  renderVals() {
+    const st = this.state, s = st.s;
+    const gu = s === 'idle' || (s === 'greet' && !st.heard);
+    const stepIdx = { greet: 0, aadhaar: 1, identity: 1, doc: 2, confirm: 2, payment: 3, cash: 3, upi: 3, submitting: 4, slip: 5 }[s];
+    const checkLabels = ['पहचान जाँची गई', 'नया पता लिया गया', 'फीस मिल गई', 'अनुरोध जमा हुआ'];
+    const checks = checkLabels.map((label, i) => {
+      const done = st.tick > i, cur = st.tick === i;
+      return {
+        label: label,
+        mark: done ? '✓' : cur ? '…' : '',
+        dotStyle: 'width:36px;height:36px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:700;' + (done ? 'background:#1F9D55;color:#FFFFFF;' : cur ? 'background:#FFC629;color:#0A2A5E;' : 'background:#EEF1F5;color:#3B4A63;'),
+        labelStyle: 'font-size:19px;' + (done ? 'font-weight:700;color:#0A2A5E;' : 'color:#3B4A63;')
+      };
+    });
+    const labels = ['काम', 'पहचान', 'दस्तावेज़', 'फीस', 'पर्ची'];
+    const steps = labels.map((l, i) => {
+      const done = i < stepIdx, cur = i === stepIdx;
+      return {
+        label: l,
+        mark: done ? '✓' : String(i + 1),
+        dotStyle: 'width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700;' + (done ? 'background:#1F9D55;color:#FFFFFF;' : cur ? 'background:#FFC629;color:#0A2A5E;box-shadow:0 0 0 4px rgba(255,198,41,.35);' : 'background:transparent;color:#BFD3F2;border:2px solid #5B7BB0;box-sizing:border-box;'),
+        labelStyle: 'font-size:13px;white-space:nowrap;' + (done ? 'color:#FFFFFF;' : cur ? 'color:#FFC629;font-weight:700;' : 'color:#BFD3F2;'),
+        hasLine: i < labels.length - 1,
+        lineStyle: 'width:20px;height:3px;border-radius:2px;margin-top:14px;background:' + (done ? '#1F9D55' : '#3D5F96') + ';'
+      };
+    });
+    const doneCount = Math.min(stepIdx === undefined ? 0 : stepIdx, 5);
+    const P = this.promptOf(st);
+    const listeningNow = s === 'idle' || (s === 'greet' && !st.heard) || (s === 'identity' && st.finger && !st.otp) || (s === 'confirm' && !st.changed) || s === 'payment';
+    const speaking = st.capOn && st.capWho === 'sahayak';
+    const mic = { idle: 'छूइए या बोलिए', greet: st.heard ? 'सुन लिया' : 'સાંભળું છું…', identity: 'OTP बोलिए', confirm: 'बदलाव बोलिए', payment: '“नकद” बोलिए' }[s] || 'सुन रहा हूँ';
+    const tile = (id) => 'height:96px;border-radius:14px;color:#0A2A5E;display:flex;align-items:center;gap:16px;padding:0 18px;font-size:22px;font-weight:700;background:#FFFFFF;border:' + (st.picked === id ? '5px solid #FFC629;' : '5px solid #FFFFFF;');
+    const otpChars = st.otp ? st.otp.split('') : ['', '', '', '', '', ''];
+    const user = st.capWho === 'user';
+    return {
+      isIdle: s === 'idle', isGreet: s === 'greet', isAadhaar: s === 'aadhaar', isIdentity: s === 'identity', isDoc: s === 'doc', isConfirm: s === 'confirm', isPayment: s === 'payment', isCash: s === 'cash', isUpi: s === 'upi', isSlip: s === 'slip', isResume: s === 'resume', isSubmitting: s === 'submitting',
+      checks: checks, allDone: st.tick >= 4, notAllDone: st.tick < 4,
+      showProgress: stepIdx !== undefined, steps: steps,
+      stepText: doneCount >= 5 ? 'सब 5 चरण पूरे' : doneCount + ' पूरे · ' + (5 - doneCount) + ' बाकी',
+      langLabel: gu ? 'ગુજરાતી' : 'हिंदी',
+      prompt: P[0], sub: P[1], stopped: st.stopped,
+      avatarSpeaking: speaking, avatarQuiet: !speaking, avatarListening: !speaking && listeningNow && !st.stopped,
+      capOn: st.capOn, capText: st.capText, capWho: user ? 'आप' : 'सहायक',
+      capWhoStyle: 'padding:3px 10px;border-radius:6px;font-size:14px;font-weight:700;flex-shrink:0;color:#0A2A5E;background:' + (user ? '#FFFFFF;' : '#FFC629;'),
+      micCaption: mic, micClass: listeningNow ? 'ring' : '',
+      heard: st.heard, notHeard: !st.heard, scanned: st.scanned, notScanned: !st.scanned,
+      fingerText: st.finger ? 'उंगली मिल गई ✓' : 'यहाँ उंगली रखिए',
+      fingerBox: 'width:220px;padding:20px;border-radius:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:#FFFFFF;border:' + (st.finger ? '5px solid #1F9D55;' : '5px solid #FFFFFF;'),
+      otpDigits: otpChars.map((d) => ({ d: d })),
+      billStyle: tile('bill'), voterStyle: tile('voter'), rationStyle: tile('ration'), rentStyle: tile('rent'),
+      picked: !!st.picked, notPicked: !st.picked,
+      changed: st.changed, notChanged: !st.changed,
+      cashIn: st.cash, cashDone: st.cash >= 50, cashWaiting: st.cash < 50,
+      upiPaid: st.upiPaid, upiWaiting: !st.upiPaid,
+      slipStatus: st.pending ? 'फीस बाकी' : st.unverified ? 'जमा हुआ · अपुष्ट' : 'जमा हुआ',
+      slipStatusStyle: 'font-weight:700;color:' + (st.pending || st.unverified ? '#92400E' : '#1F7A45'),
+      slipNext: st.pending ? 'पर्ची दिखाकर फीस दें' : 'SMS और कॉल से खबर मिलेगी',
+      slipScanned: st.slipScanned, notSlipScanned: !st.slipScanned,
+      start: () => this.go('greet'),
+      toResume: () => this.go('resume'),
+      hear: () => this.hear(),
+      scanCard: () => this.scanCard(),
+      fingerTap: () => this.fingerTap(),
+      pickBill: () => this.pick('bill'), pickVoter: () => this.pick('voter'), pickRation: () => this.pick('ration'), pickRent: () => this.pick('rent'),
+      keepAddress: () => this.go('payment'),
+      changeAddress: () => this.change(),
+      continueUnverified: () => this.go('payment', { unverified: true }),
+      payUpi: () => this.go('upi'), payCash: () => this.go('cash'), payLater: () => this.go('slip', { pending: true }),
+      insertCash: () => this.insertCash(),
+      scanSlip: () => this.setState({ slipScanned: true }, () => this.sayPrompt()),
+      newTask: () => this.reset(),
+      resumeFlow: () => this.rearm(),
+      speak: () => this.speak(),
+      stop: () => { this.clear(); this.setState({ stopped: true }); this.caption('user', 'रुकिए', 1200); },
+      repeat: () => this.sayPrompt()
+    };
+  }
+}
+</script>
+</body>
+</html>

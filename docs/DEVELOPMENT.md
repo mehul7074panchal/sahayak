@@ -41,7 +41,7 @@ Deadline: **30 Nov 2026, 11:59 pm IST, one submission only.** Target: submit by 
 | Real in the prototype | Camera QR scan (jsQR), address OCR, voice in/out, subtitles, audit events, stats |
 | Mocked | Fingerprint, OTP, UIDAI data, UPI, cash acceptor, printer (browser print dialog) |
 | Fee | ₹50 |
-| UI | ATM-style look (prototype Option B) as default theme; all colours in one theme file so the team can switch |
+| UI | Option C, see UI-SPEC.md |
 
 ---
 
@@ -339,6 +339,8 @@ Use the prototype's Hindi lines as the reference wording.
 
 ### 7.8 Components and UI rules
 
+UI details: see UI-SPEC.md (overrides this section).
+
 - `shell/`: header (logo, 5-segment progress + "चरण n / 5", language chip), prompt band (big step instruction + small helper line), **caption strip** (FR-22, 62 px, dark translucent, `सहायक`/`आप` tag, fade in/out), bottom keys (red **रुकिए**, mic button, yellow **फिर से**), stop overlay.
 - `steps/`: one standalone component per step; each reads the store and calls store methods only.
 - `shared/camera-view.ts`: live `<video>` + **"Use sample"** button. The sample path loads the PNG from `/samples/` and runs it through **the same** jsQR / OCR code, so the demo exercises real code.
@@ -441,11 +443,11 @@ Time plan: M0–M4 on 28 Nov, M5–M8 on 29 Nov, M9 on 30 Nov morning.
 |---|---|---|---|
 | M0 | Repo scaffold: folders, `.gitignore`, `.env.example`, LICENSE, empty API with `/api/health`, Angular app with a placeholder page, both Dockerfiles, compose, nginx | `docker compose up --build` shows the placeholder at :8080 and `/api/health` returns ok through nginx | `chore: scaffold api, web and docker compose` |
 | M1 | API: entities, `EnsureCreated` + seed, all session endpoints, mock UIDAI/OTP/payment, AddressMatcher, events, `/capabilities`, `/kiosk`, `/stats` | Every endpoint works from `curl`/`.http` file; full flow possible via API alone; no full Aadhaar in DB | `feat(api): sessions, mock services, events and stats` |
-| M2 | Angular shell: stage scaling, theme tokens, header progress, prompt band, caption strip, bottom keys, stop overlay, store skeleton, routes | Idle screen renders at 1024×768 in the ATM look; Stop/Repeat buttons work; captions show and fade | `feat(web): kiosk shell, theme and subtitles` |
+| M2 | Angular shell: stage scaling, theme tokens, header progress, prompt band, caption strip, bottom keys, stop overlay, store skeleton, routes; plus (UI-SPEC §7) Option C layout, `AvatarComponent` (illustrated, `state` input), `HeaderProgressComponent` step chips | Idle screen renders at 1024×768 in the Option C look with the avatar panel; Stop/Repeat buttons work; captions show and fade | `feat(web): kiosk shell, theme and subtitles` |
 | M3 | Voice: SpeechProvider + factory, WebSpeechProvider, conversation service, i18n (gu/hi/en), NLU + digits, retry/tap fallback, stop words | Idle → greeting spoken in Gujarati; saying "हिंदी" or an address-change sentence switches to Hindi; silence re-prompts; 2 misses → tap mode | `feat(web): voice conversation, nlu and language switch` |
 | M4 | Steps greet → aadhaar → identity: camera view, jsQR, "Use sample", masked identity, mock fingerprint, OTP by voice or keypad | Sample Aadhaar QR decodes through jsQR and the API returns masked data; OTP spoken in Hindi words fills the boxes | `feat(web): identity steps with qr scan and otp` |
 | M5 | Document + confirm: OcrProvider + factory, Tesseract local assets, AddressParser, 4 picture tiles, address read-back, 5 s auto-continue, spoken correction → match score → unverified | Sample bill → correct address on screen and spoken; a different spoken address shows the mismatch warning | `feat(web): document ocr, address parsing and confirmation` |
-| M6 | Payment, cash, UPI, pay-later, submit, slip screen + print layout with QR | Each payment path ends on the right slip status; print dialog shows a clean slip | `feat(web): payment paths and printable slip` |
+| M6 | Payment, cash, UPI, pay-later, submit, slip screen + print layout with QR; plus (UI-SPEC §5) `submitting` step with checklist, success pop, Web Audio chime, `happy` avatar | Each payment path ends on the right slip status (cash/UPI pass through the submitting screen, pay-later skips it); print dialog shows a clean slip | `feat(web): payment paths and printable slip` |
 | M7 | Resume/status by slip QR (+ sample slip), operator PIN, config, insights page, inactivity reset | Seeded `SHY-000001` slip shows status; stats page shows numbers after a few runs | `feat: resume by slip, operator config and insights` |
 | M8 | (Optional) Live providers: Sarvam speech behind the factory; Azure DI stub | With a key in `.env`, `/capabilities` says sarvam and the flow uses it; without a key nothing changes | `feat(api): sarvam live speech provider` |
 | M9 | README, samples folder, error polish, fresh-clone test, tag `v1.0-round2` | Fresh clone on another machine runs with one command, no keys | `docs: readme and samples; release round 2` |
