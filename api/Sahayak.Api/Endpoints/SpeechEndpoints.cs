@@ -10,7 +10,7 @@ public static class SpeechEndpoints
     public static void MapSpeechEndpoints(this RouteGroupBuilder api)
     {
         var speech = api.MapGroup("/speech");
-
+        // POST /speech/stt
         speech.MapPost("/stt", async (HttpRequest request, ProviderFactory providers, CancellationToken ct) =>
         {
             if (providers.LiveSpeech is not { } provider) return LiveOnly.KeyNotSet();
@@ -28,13 +28,13 @@ public static class SpeechEndpoints
                 return Results.Ok(new SttView(r.Text, r.Language, r.Confidence));
             });
         });
-
+        // POST /speech/tts
         speech.MapPost("/tts", async (TtsRequest req, ProviderFactory providers, CancellationToken ct) =>
         {
             if (providers.LiveSpeech is not { } provider) return LiveOnly.KeyNotSet();
             if (string.IsNullOrWhiteSpace(req.Text) || req.Text.Length > 1000) return Results.Problem(statusCode: 422, title: "Text is required (max 1000 characters)");
             if (!Languages.IsSupported(req.Language)) return Results.Problem(statusCode: 422, title: "Unsupported language");
-
+            
             return await LiveOnly.Run(async () =>
                 Results.File(await provider.SynthesizeAsync(req.Text, req.Language!, ct), "audio/wav"));
         });

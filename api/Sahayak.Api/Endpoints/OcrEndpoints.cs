@@ -8,8 +8,10 @@ public static class OcrEndpoints
 {
     public static void MapOcrEndpoints(this RouteGroupBuilder api)
     {
+        // POST /ocr: read text from an image file (multipart/form-data)
         api.MapPost("/ocr", async (HttpRequest request, ProviderFactory providers, CancellationToken ct) =>
         {
+            // H9: the provider is only available in live mode, not in mock mode.
             if (providers.LiveOcr is not { } provider) return LiveOnly.KeyNotSet();
             if (!request.HasFormContentType) return Results.Problem(statusCode: 400, title: "Send multipart/form-data with an 'image' file");
 

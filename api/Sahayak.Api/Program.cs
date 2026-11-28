@@ -9,6 +9,7 @@ using Sahayak.Api.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
+
 builder.Services.AddProblemDetails();
 builder.Services.ConfigureHttpJsonOptions(o =>
     o.SerializerOptions.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.CamelCase)));

@@ -10,7 +10,7 @@ public record AddressMatch(int Score, bool Verified);
 /// score = 60 × token-set Jaccard + 40 × (pincodes equal ? 1 : 0), verified when score ≥ 70.
 /// Uses only ordinal / invariant operations: the Alpine runtime runs in globalization-invariant mode.
 /// </summary>
-public static partial class AddressMatcher
+ public static partial class AddressMatcher
 {
     public const int VerifiedThreshold = 70;
 

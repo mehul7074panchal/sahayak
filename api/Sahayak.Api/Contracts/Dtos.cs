@@ -24,6 +24,7 @@ public record SessionView(
     string? Name, string? AadhaarMasked, string? MobileMasked, DocType? DocType,
     string? FinalAddress, int? MatchScore, int PaidAmount, DateTime CreatedAt)
 {
+    /// <summary>Convert a Session to a SessionView.</summary>
     public static SessionView From(Session s) => new(
         s.Id, s.RequestNo, s.Language, s.Step, s.Status, s.Name, s.AadhaarMasked, s.MobileMasked,
         s.DocType, s.FinalAddress, s.MatchScore, s.PaidAmount, s.CreatedAt);

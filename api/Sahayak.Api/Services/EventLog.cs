@@ -45,6 +45,7 @@ public partial class EventLog(AppDb db)
 
     public void Add(Guid sessionId, Step step, string eventType, object? detail = null)
     {
+        // Convert the detail to a JSON string, if it's not already one. This is a bit of a hack, but it works for our purposes.
         string? json = detail switch
         {
             null => null,
@@ -68,6 +69,8 @@ public partial class EventLog(AppDb db)
     /// Safety net for H8: client details may carry transcripts. Long digit runs (an Aadhaar or mobile number)
     /// are masked, and the detail is capped in size.
     /// </summary>
+    /// <param name="detail">The detail to scrub.</param>
+    /// <returns>The scrubbed detail, or null if the input is null.</returns>
     public static string? Scrub(string? detail)
     {
         if (detail is null) return null;

@@ -8,11 +8,14 @@ public class OperatorPin(IConfiguration config)
 {
     public const string Header = "X-Operator-Pin";
 
+    /// <summary>Returns the expected operator PIN from config, or 1234 if not set.</summary>
     private string Expected => string.IsNullOrEmpty(config["OPERATOR_PIN"]) ? "1234" : config["OPERATOR_PIN"]!;
 
+    /// <summary>Checks if the operator PIN in the request is valid.</summary>
     public bool IsValid(HttpRequest request)
     {
         var given = request.Headers[Header].ToString();
+        // Use fixed-time comparison to avoid timing attacks.
         return CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(given), Encoding.UTF8.GetBytes(Expected));
     }
 }

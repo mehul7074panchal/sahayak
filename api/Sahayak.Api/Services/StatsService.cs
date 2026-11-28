@@ -11,21 +11,33 @@ namespace Sahayak.Api.Services;
 /// </summary>
 public class StatsService(AppDb db)
 {
+    /// <summary>
+    /// Builds the StatsView for the given date range. If from/to are null, uses all sessions.
+    /// </summary>
+    /// <param name="from">The start of the date range.</param>
+    /// <param name="to">The end of the date range.</param>
+    /// <param name="ct">The cancellation token.</param>
+    /// <returns>The generated StatsView.</returns>
     public async Task<StatsView> BuildAsync(DateTime? from, DateTime? to, CancellationToken ct)
     {
+        // 1. Load all sessions in the range, excluding the demo session (which is not real data).
         var sessionsQuery = db.Sessions.Where(s => s.RequestNo != Seed.DemoRequestNo);
+        // 2. Filter by date range, if provided.
         if (from is not null) sessionsQuery = sessionsQuery.Where(s => s.CreatedAt >= from);
         if (to is not null) sessionsQuery = sessionsQuery.Where(s => s.CreatedAt <= to);
+        // 3. Load all events for those sessions, in one query.
         var sessions = await sessionsQuery.AsNoTracking().ToListAsync(ct);
-
+        // 4. Load all events for those sessions, in one query.
         var ids = sessions.Select(s => s.Id).ToList();
+        // 5. Group events by session, and compute the stats.
         var events = await db.SessionEvents.AsNoTracking().Where(e => ids.Contains(e.SessionId)).ToListAsync(ct);
+        // 6. Group events by session for easier processing.
         var bySession = events.GroupBy(e => e.SessionId).ToDictionary(g => g.Key, g => g.OrderBy(e => e.At).ToList());
-
+        // 7. Compute the stats.
         int completed = 0, withoutHelp = 0;
         var secondsToSlip = new List<double>();
         var stepSeconds = new Dictionary<string, List<double>>(StringComparer.Ordinal);
-
+        // 8. For each session, compute the stats based on its events.
         foreach (var s in sessions)
         {
             var list = bySession.GetValueOrDefault(s.Id) ?? [];
@@ -44,9 +56,9 @@ public class StatsService(AppDb db)
                 bucket.Add(seconds);
             }
         }
-
+        // 9. Helper to count events of a given type.
         int Count(string type) => events.Count(e => e.EventType == type);
-
+        // 10. Build the StatsView.
         return new StatsView(
             TotalSessions: sessions.Count,
             Completed: completed,
@@ -67,6 +79,9 @@ public class StatsService(AppDb db)
     /// to its step_done event. The server logs step_done at each transition; the web app may add
     /// step_started / step_done events for finer timings.
     /// </summary>
+    /// <param name="s">The session for which to compute step durations.</param>
+    /// <param name="ordered">The events for the session, ordered by time.</param>
+    /// <returns>The durations of each step in the session.</returns>
     private static IEnumerable<(string Step, double Seconds)> StepDurations(Session s, List<SessionEvent> ordered)
     {
         var boundary = s.CreatedAt;
@@ -74,13 +89,16 @@ public class StatsService(AppDb db)
 
         foreach (var e in ordered)
         {
+            // If a step_started event is logged, we use that as the start time for that step. If not, we use the previous step_done or session start as the start time.
             if (e.EventType == EventTypes.StepStarted)
             {
                 started.TryAdd(e.Step, e.At);
             }
+            // If a step_done event is logged, we compute the duration of that step and yield it. If there was no step_started event for that step, we use the previous step_done or session start as the start time.
             else if (e.EventType == EventTypes.StepDone)
             {
                 var begin = started.Remove(e.Step, out var st) ? st : boundary;
+                // We yield the step name in camelCase, and the duration in seconds (non-negative).
                 yield return (JsonNamingPolicy.CamelCase.ConvertName(e.Step.ToString()), Math.Max(0, (e.At - begin).TotalSeconds));
                 boundary = e.At;
             }

@@ -15,7 +15,8 @@ public class AppDb(DbContextOptions<AppDb> options) : DbContext(options)
         b.Entity<SessionEvent>().HasIndex(e => new { e.SessionId, e.At });
     }
 
-    protected override void ConfigureConventions(ModelConfigurationBuilder c)
+    /// <summary>Configure EF Core conventions for this DbContext.</summary>
+     protected override void ConfigureConventions(ModelConfigurationBuilder c)
     {
         // Enums as readable text, so `select * from Sessions` is easy to check by eye.
         c.Properties<Step>().HaveConversion<string>();
@@ -26,7 +27,7 @@ public class AppDb(DbContextOptions<AppDb> options) : DbContext(options)
         // SQLite forgets DateTimeKind; everything we store is UTC, so mark it UTC on read.
         c.Properties<DateTime>().HaveConversion<UtcConverter>();
     }
-
+    /// <summary>Convert a DateTime to UTC on read.</summary>
     private sealed class UtcConverter() : ValueConverter<DateTime, DateTime>(
         v => v, v => DateTime.SpecifyKind(v, DateTimeKind.Utc));
 }

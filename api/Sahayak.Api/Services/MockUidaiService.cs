@@ -40,6 +40,12 @@ public partial class MockUidaiService
         }
     }
 
+    /// <summary>
+    /// Helper to extract a string property from a JSON object, returning null if the property is missing or not a string.
+    /// </summary>
+    /// <param name="obj">The JSON object to extract the property from.</param>
+    /// <param name="name">The name of the property to extract.</param>
+    /// <returns>The value of the property, or null if it's missing or not a string.</returns>
     private static string? Text(JsonElement obj, string name) =>
         obj.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
 

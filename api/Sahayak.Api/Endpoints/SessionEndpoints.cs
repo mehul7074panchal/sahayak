@@ -238,7 +238,10 @@ public static partial class SessionEndpoints
         await db.SaveChangesAsync(ct);
         return Results.NoContent();
     }
-
+    /// <summary>
+    /// Updates the UpdatedAt timestamp of the session to the current UTC time. This is used to indicate that the session has been modified.
+    /// </summary>
+    /// <param name="s">The session to update.</param>
     private static void Touch(Session s) => s.UpdatedAt = DateTime.UtcNow;
     private static IResult NotFound() => Results.Problem(statusCode: 404, title: "Session not found");
     private static IResult Closed() => Results.Problem(statusCode: 409, title: "Session is closed for this action");
