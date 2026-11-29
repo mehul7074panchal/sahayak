@@ -78,7 +78,7 @@ using (var scope = app.Services.CreateScope())
 // One line at startup: which mode and engines. Says whether a key is set, never the key itself.
 {
     var engines = app.Services.GetRequiredService<ProviderFactory>();
-    app.Logger.LogInformation("SAHAYAK_MODE={Mode}: speech {Speech}, ocr {Ocr}", providerOptions.Mode, engines.SpeechEngine, engines.OcrEngine);
+    app.Logger.LogInformation("APP_MODE={Mode}: speech {Speech}, ocr {Ocr}", providerOptions.Mode, engines.SpeechEngine, engines.OcrEngine);
     if (providerOptions.Live)
     {
         if (string.IsNullOrWhiteSpace(providerOptions.SarvamApiKey))

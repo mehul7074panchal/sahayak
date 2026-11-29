@@ -1,6 +1,6 @@
 namespace Sahayak.Api.Providers;
 
-/// <summary>SAHAYAK_MODE: dev = everything local, no keys used; live = production, real Sarvam + Azure.</summary>
+/// <summary>APP_MODE: dev = everything local, no keys used; live = production, real Sarvam + Azure.</summary>
 public static class Modes
 {
     public const string Dev = "dev";
@@ -18,7 +18,7 @@ public static class Engines
 /// <summary>Keys and overrides, read only by the API (never sent to the browser).</summary>
 public class ProviderOptions
 {
-    /// <summary>SAHAYAK_MODE: only "live" uses the keys. Missing / "dev" / anything else = dev (mock engines).</summary>
+    /// <summary>APP_MODE: only "live" uses the keys. Missing / "dev" / anything else = dev (mock engines).</summary>
     public string Mode { get; init; } = Modes.Dev;
     public bool Live => Mode == Modes.Live;
     public string? SarvamApiKey { get; init; }
@@ -54,7 +54,7 @@ public class ProviderOptions
 
     public static ProviderOptions FromConfig(IConfiguration c) => new()
     {
-        Mode = ParseMode(c["SAHAYAK_MODE"]),
+        Mode = ParseMode(c["APP_MODE"]),
         SarvamApiKey = c["SARVAM_API_KEY"],
         SarvamEnabled = IsEnabled(c["SARVAM_ENABLED"]),
         AzureDiEndpoint = c["AZURE_DI_ENDPOINT"],
@@ -85,7 +85,7 @@ public class ProviderOptions
 }
 
 /// <summary>
-/// Factory: picks the engine per type. Live only in SAHAYAK_MODE=live, with its key, and no override forcing the mock.
+/// Factory: picks the engine per type. Live only in APP_MODE=live, with its key, and no override forcing the mock.
 /// An override that asks for live without a key still falls back to mock (H2: no key → mock).
 /// </summary>
 public class ProviderFactory(ProviderOptions options, IServiceProvider services)

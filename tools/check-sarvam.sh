@@ -25,7 +25,7 @@ except OSError as e:
 
 if not r["configured"]:
     if r.get("mode", "live") != "live":
-        print("SAHAYAK_MODE=dev: everything runs locally (browser speech + Tesseract), keys unused. Set SAHAYAK_MODE=live to check Sarvam.")
+        print("APP_MODE=dev: everything runs locally (browser speech + Tesseract), keys unused. Set APP_MODE=live to check Sarvam.")
     elif not r.get("enabled", True):
         print("Sarvam is switched off (SARVAM_ENABLED=false): mock mode, key kept but unused. Nothing to check.")
     else:
