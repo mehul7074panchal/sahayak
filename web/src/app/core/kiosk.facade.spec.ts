@@ -102,7 +102,16 @@ describe('KioskFacade (greet flow)', () => {
     expect(facade.step()).toBe('aadhaar');
   });
 
-  it('Gujarati speech stays in Gujarati', async () => {
+  it('live mode: the language Sarvam detects switches the kiosk (no language name needed)', async () => {
+    speech.script = [{ text: 'એડ્રેસ ચેન્જ', confidence: 0.9, alternatives: [], language: 'hi-IN' }];
+    await facade.start();
+    await settle();
+    expect(facade.lang()).toBe('hi-IN');
+    expect(speech.spoken).toContain('ठीक है, आधार में पता बदलते हैं।');
+    expect(facade.step()).toBe('aadhaar');
+  });
+
+    it('Gujarati speech stays in Gujarati', async () => {
     speech.script = [heard('મારે સરનામું બદલવું છે')];
     await facade.start();
     await settle();

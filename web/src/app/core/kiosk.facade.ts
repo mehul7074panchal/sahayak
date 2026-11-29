@@ -17,6 +17,7 @@ import { IdentityFlow } from './flows/identity.flow';
 import { AvatarState, KioskState, KioskStore, VoiceState } from './kiosk.store';
 import { Intent, detectIntent, detectLanguageName, guessLanguage } from './nlu/nlu';
 import { DevSpeechProvider } from './speech/dev-speech.provider';
+import { FallbackSpeechProvider } from './speech/fallback-speech.provider';
 import { SPEECH_PROVIDER } from './speech/speech-provider';
 import { StepId } from './steps';
 import { UiSettings } from './ui-settings';
@@ -337,6 +338,7 @@ export class KioskFacade {
   }
 
   private resetToIdle(): void {
+    if (this.speech instanceof FallbackSpeechProvider) this.speech.newVisit();   // live speech: try Sarvam again
     this.leaveAll('idle');
     this.camera.stop();
     this.slip.reset();
@@ -415,8 +417,9 @@ export class KioskFacade {
    */
   private async runGreet(key: PromptKey, opts: { listenOnly?: boolean } = {}): Promise<void> {
     if (key === 'greet.hello') this.greeted = true;
-    const out = await this.conversation.ask<GreetAnswer>(key, text => {
-      const answer = { lang: detectLanguageName(text) ?? guessLanguage(text), intent: detectIntent(text) };
+    const out = await this.conversation.ask<GreetAnswer>(key, (text, spoken) => {
+      // Live mode: Sarvam tells us the spoken language, so no language name is needed.
+      const answer = { lang: detectLanguageName(text) ?? spoken ?? guessLanguage(text), intent: detectIntent(text) };
       return answer.lang || answer.intent ? answer : null;
     }, opts);
 

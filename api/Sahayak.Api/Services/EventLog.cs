@@ -32,13 +32,14 @@ public static class EventTypes
     public const string OperatorReset = "operator_reset";           // an operator had to reset the kiosk for this citizen
     public const string CameraUnavailable = "camera_unavailable";   // no camera / permission denied (detail: reason)
     public const string SavedForLater = "saved_for_later";          // citizen chose "finish later" (detail: step)
+    public const string ProviderFallback = "provider_fallback";     // live speech failed; browser speech took over (detail: reason)
 
     public static readonly IReadOnlySet<string> All = new HashSet<string>(StringComparer.Ordinal)
     {
         SessionStarted, StepStarted, StepDone, LanguageSwitched, SttHeard, SttMisheard, SilenceTimeout,
         TapFallback, StopSaid, RepeatPressed, QrScanned, SampleUsed, OcrDone, OcrFailed, AddressCorrected,
         AddressUnverified, PaymentUpi, PaymentCash, PaymentLater, SlipPrinted, SessionResumed, SessionCancelled,
-        OperatorReset, CameraUnavailable, SavedForLater,
+        OperatorReset, CameraUnavailable, SavedForLater, ProviderFallback,
     };
 }
 

@@ -4,67 +4,171 @@ import { ApiService } from '../api.service';
 import type { Lang } from '../api.types';
 import { DEFAULT_LISTEN_TIMEOUT_MS, ListenOptions, SpeechProvider, SpeechState, SttResult } from './speech-provider';
 
+const SUPPORTED: readonly Lang[] = ['gu-IN', 'hi-IN', 'en-IN', 'mr-IN'];
+const END_SILENCE_MS = 1000;         // stop ~1 s after the citizen stops talking
+const END_SILENCE_DIGITS_MS = 2000;  // numbers come with pauses
+const MAX_UTTERANCE_MS = 8000;
+const MAX_DIGITS_MS = 12000;
+const TTS_CACHE_SIZE = 80;           // fixed prompts × languages fit easily
+
+/** A live call failed (network, 5xx, quota, bad key): the fallback wrapper switches to browser speech. */
+export class LiveSpeechError extends Error {
+  constructor(readonly reason: string) { super(reason); }
+}
+
 /**
- * Live mode (Sarvam via /api/speech/*). Keys stay on the server (H4).
- * Stub for Round 2: records a fixed window, posts it, plays TTS audio. Real silence detection is M8 work.
- * The API answers 503 "key not set" in mock mode, surfaced here as { error: 'key-not-set' }.
+ * Live mode (Sarvam via /api/speech/*). The key stays on the server (H4).
+ * listen(): records the mic with MediaRecorder, ends on ~1 s of quiet (energy-based), max 8 s, then uploads
+ * to /api/speech/stt, which auto-detects the language. speak(): plays /api/speech/tts audio, cached in memory.
+ * Same state signal as Web Speech, so the avatar and captions work unchanged.
  */
 @Injectable({ providedIn: 'root' })
 export class ServerSpeechProvider implements SpeechProvider {
   private readonly api = inject(ApiService);
   private readonly _state = signal<SpeechState>('idle');
   readonly state = this._state.asReadonly();
+
+  private stream?: MediaStream;
   private stopAll?: () => void;
+  private readonly ttsCache = new Map<string, Blob>();
+
+  // ------------------------------------------------------------------ listen
 
   async listen(lang: Lang, opts: ListenOptions = {}): Promise<SttResult> {
     this.cancel();
     let stream: MediaStream;
     try {
-      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      stream = await this.mic();
     } catch (e) {
       return { error: (e as DOMException).name === 'NotAllowedError' ? 'not-allowed' : 'no-mic' };
     }
-    const recorder = new MediaRecorder(stream);
-    const chunks: Blob[] = [];
-    let aborted = false;
-    recorder.ondataavailable = e => chunks.push(e.data);
-    const stopped = new Promise<void>(r => (recorder.onstop = () => r()));
-    const timer = setTimeout(() => recorder.state === 'recording' && recorder.stop(), Math.min(opts.timeoutMs ?? DEFAULT_LISTEN_TIMEOUT_MS, 6000));
-    this.stopAll = () => { aborted = true; clearTimeout(timer); if (recorder.state === 'recording') recorder.stop(); };
 
-    this._state.set('listening');
-    recorder.start();
-    await stopped;
-    stream.getTracks().forEach(t => t.stop());
-    this._state.set('idle');
-    if (aborted) return { error: 'aborted' };
+    const recorded = await this.record(stream, opts);
+    if (recorded === 'aborted') return { error: 'aborted' };
+    if (recorded === 'silence') return { silence: true };
 
     try {
-      const r = await this.api.stt(new Blob(chunks, { type: recorder.mimeType }), lang);
-      return r.text.trim() ? { text: r.text.trim(), confidence: r.confidence, alternatives: [], language: r.language } : { silence: true };
+      const r = await this.api.stt(recorded, lang);
+      if (!r.text.trim()) return { silence: true };
+      const language = SUPPORTED.includes(r.language) ? r.language : undefined;
+      return { text: r.text.trim(), confidence: r.confidence, alternatives: [], language };
     } catch (e) {
-      return { error: e instanceof HttpErrorResponse && e.status === 503 ? 'key-not-set' : 'network' };
+      if (e instanceof HttpErrorResponse && e.status === 503 && (e.error as { error?: string })?.error === 'key not set') {
+        return { error: 'key-not-set' };
+      }
+      return { error: 'network' };   // 5xx / 429 / 502 / offline: the wrapper falls back to browser speech
     }
   }
 
+  /**
+   * Record one turn. Energy (RMS) from an AnalyserNode decides when speech starts and ends; the quietest level
+   * in the first 300 ms (the room) sets the threshold. No speech before the timeout → 'silence' (nothing uploaded).
+   */
+  private record(stream: MediaStream, opts: ListenOptions): Promise<Blob | 'silence' | 'aborted'> {
+    const endSilence = opts.digits ? END_SILENCE_DIGITS_MS : END_SILENCE_MS;
+    const maxMs = opts.digits ? MAX_DIGITS_MS : MAX_UTTERANCE_MS;
+    const waitMs = opts.timeoutMs ?? DEFAULT_LISTEN_TIMEOUT_MS;
+
+    return new Promise(resolve => {
+      const ctx = new AudioContext();
+      void ctx.resume();   // kiosk browsers may start it suspended outside a touch
+      const analyser = ctx.createAnalyser();
+      analyser.fftSize = 1024;
+      ctx.createMediaStreamSource(stream).connect(analyser);
+      const samples = new Float32Array(analyser.fftSize);
+
+      const mime = ['audio/webm;codecs=opus', 'audio/ogg;codecs=opus', 'audio/webm'].find(t => MediaRecorder.isTypeSupported(t));
+      const recorder = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
+      const chunks: Blob[] = [];
+      recorder.ondataavailable = e => e.data.size && chunks.push(e.data);
+
+      const startedAt = performance.now();
+      let floor = Infinity, speechAt = 0, lastVoiceAt = 0;
+      let outcome: 'speech' | 'silence' | 'aborted' = 'silence';
+
+      const finish = (o: typeof outcome) => {
+        outcome = o;
+        clearInterval(tick);
+        if (recorder.state !== 'inactive') recorder.stop(); else done();
+      };
+      const done = () => {
+        void ctx.close();
+        this._state.set('idle');
+        this.stopAll = undefined;
+        resolve(outcome === 'speech' && chunks.length ? new Blob(chunks, { type: recorder.mimeType || 'audio/webm' }) : outcome === 'aborted' ? 'aborted' : 'silence');
+      };
+      recorder.onstop = done;
+
+      const tick = setInterval(() => {
+        analyser.getFloatTimeDomainData(samples);
+        let sum = 0;
+        for (const s of samples) sum += s * s;
+        const rms = Math.sqrt(sum / samples.length);
+        const now = performance.now();
+        if (now - startedAt < 300) { floor = Math.min(floor, rms); return; }   // the room's quietest level
+        // 2.5 × the room level, kept between 0.015 (quiet room) and 0.08 (noisy hall: speech is still above it).
+        const threshold = Math.min(0.08, Math.max(0.015, (Number.isFinite(floor) ? floor : 0) * 2.5));
+        if (rms > threshold) { lastVoiceAt = now; speechAt ||= now; }
+        if (speechAt && now - lastVoiceAt > endSilence) finish('speech');
+        else if (speechAt && now - speechAt > maxMs) finish('speech');
+        else if (!speechAt && now - startedAt > waitMs) finish('silence');
+      }, 100);
+
+      this.stopAll = () => finish('aborted');
+      this._state.set('listening');
+      recorder.start(250);
+    });
+  }
+
+  /** The mic stream stays open for the visit (no permission prompt or start-up delay per turn). */
+  private async mic(): Promise<MediaStream> {
+    if (this.stream?.getTracks().every(t => t.readyState === 'live')) return this.stream;
+    this.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+    return this.stream;
+  }
+
+  /** End of a visit: close the mic. */
+  releaseMic(): void {
+    this.stream?.getTracks().forEach(t => t.stop());
+    this.stream = undefined;
+  }
+
+  // ------------------------------------------------------------------ speak
+
+  /** Throws LiveSpeechError when the voice cannot be fetched (the wrapper then speaks with the browser). */
   async speak(text: string, lang: Lang): Promise<void> {
     this.cancel();
-    let blob: Blob;
-    try {
-      blob = await this.api.tts(text, lang);
-    } catch {
-      return; // 503 / offline: the caption still shows the line
-    }
+    const blob = await this.audioFor(text, lang);
     const url = URL.createObjectURL(blob);
     const audio = new Audio(url);
     await new Promise<void>(resolve => {
-      const done = () => { URL.revokeObjectURL(url); this._state.set('idle'); resolve(); };
+      const done = () => { URL.revokeObjectURL(url); if (this._state() === 'speaking') this._state.set('idle'); this.stopAll = undefined; resolve(); };
       this.stopAll = () => { audio.pause(); done(); };
       audio.onplay = () => this._state.set('speaking');
       audio.onended = done;
       audio.onerror = done;
-      audio.play().catch(done);
+      audio.play().catch(done);   // autoplay blocked before the first touch: the caption still shows
     });
+  }
+
+  /** Prompts repeat a lot (same text, same language): keep their audio in memory. */
+  private async audioFor(text: string, lang: Lang): Promise<Blob> {
+    const key = `${lang}|${text}`;
+    const hit = this.ttsCache.get(key);
+    if (hit) {
+      this.ttsCache.delete(key);
+      this.ttsCache.set(key, hit);   // most recently used last
+      return hit;
+    }
+    let blob: Blob;
+    try {
+      blob = await this.api.tts(text, lang);
+    } catch (e) {
+      throw new LiveSpeechError(e instanceof HttpErrorResponse ? `tts-${e.status}` : 'tts-network');
+    }
+    this.ttsCache.set(key, blob);
+    if (this.ttsCache.size > TTS_CACHE_SIZE) this.ttsCache.delete(this.ttsCache.keys().next().value!);
+    return blob;
   }
 
   cancel(): void {

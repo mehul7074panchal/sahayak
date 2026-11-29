@@ -32,7 +32,16 @@ builder.Services.AddSingleton<MockUidaiService>();
 builder.Services.AddSingleton<OperatorPin>();
 
 // Strategy + Factory: live engines registered by key, picked at runtime from keys/overrides.
-builder.Services.AddSingleton(ProviderOptions.FromConfig(builder.Configuration));
+var providerOptions = ProviderOptions.FromConfig(builder.Configuration);
+builder.Services.AddSingleton(providerOptions);
+// Sarvam: base address + key header in one place. The key is never logged (HttpLogging logs method/path only).
+builder.Services.AddHttpClient(SarvamSpeechProvider.HttpClientName, c =>
+{
+    c.BaseAddress = new Uri(providerOptions.SarvamBaseUrl);
+    c.Timeout = TimeSpan.FromSeconds(30);   // per-attempt 8 s limit is in the provider
+    if (!string.IsNullOrWhiteSpace(providerOptions.SarvamApiKey))
+        c.DefaultRequestHeaders.Add("api-subscription-key", providerOptions.SarvamApiKey);
+});
 builder.Services.AddKeyedSingleton<ISpeechProvider, SarvamSpeechProvider>(Engines.Sarvam);
 builder.Services.AddKeyedSingleton<IOcrProvider, AzureDocIntelligenceOcr>(Engines.Azure);
 builder.Services.AddSingleton<ProviderFactory>();

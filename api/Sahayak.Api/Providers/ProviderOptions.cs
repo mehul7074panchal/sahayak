@@ -17,6 +17,12 @@ public class ProviderOptions
     public string? SpeechProvider { get; init; }   // override: webspeech | sarvam
     public string? OcrProvider { get; init; }      // override: tesseract | azure
 
+    // Sarvam (live speech). Defaults follow Sarvam's docs (Nov 2026): STT saaras:v4, TTS bulbul:v3.
+    public string SarvamBaseUrl { get; init; } = "https://api.sarvam.ai";
+    public string SarvamSttModel { get; init; } = "saaras:v4";
+    public string SarvamTtsModel { get; init; } = "bulbul:v3";
+    public string SarvamTtsSpeaker { get; init; } = "shubh";
+
     public static ProviderOptions FromConfig(IConfiguration c) => new()
     {
         SarvamApiKey = c["SARVAM_API_KEY"],
@@ -24,7 +30,14 @@ public class ProviderOptions
         AzureDiKey = c["AZURE_DI_KEY"],
         SpeechProvider = c["SPEECH_PROVIDER"]?.Trim().ToLowerInvariant(),
         OcrProvider = c["OCR_PROVIDER"]?.Trim().ToLowerInvariant(),
+        SarvamBaseUrl = OrDefault(c["SARVAM_BASE_URL"], "https://api.sarvam.ai").TrimEnd('/'),
+        SarvamSttModel = OrDefault(c["SARVAM_STT_MODEL"], "saaras:v4"),
+        SarvamTtsModel = OrDefault(c["SARVAM_TTS_MODEL"], "bulbul:v3"),
+        SarvamTtsSpeaker = OrDefault(c["SARVAM_TTS_SPEAKER"], "shubh"),
     };
+
+    private static string OrDefault(string? value, string fallback) =>
+        string.IsNullOrWhiteSpace(value) ? fallback : value.Trim();
 }
 
 /// <summary>

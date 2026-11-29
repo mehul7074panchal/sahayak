@@ -1,6 +1,7 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { en, type PromptKey } from '../i18n/prompts.en';
 import { translate, type Params } from '../i18n';
+import type { Lang } from './api.types';
 import { CaptionsService } from './captions.service';
 import { EventsService } from './events.service';
 import { KioskStore } from './kiosk.store';
@@ -84,7 +85,8 @@ export class ConversationService {
    */
   async ask<T>(
     key: PromptKey,
-    interpret: (text: string) => T | null,
+    /** `language`: language detected by the live engine (Sarvam), when there is one. */
+    interpret: (text: string, language?: Lang) => T | null,
     opts: {
       listenOnly?: boolean; private?: boolean; acceptSilence?: boolean; timeoutMs?: number;
       /** Number entry: listen across pauses until this many digits (see ListenOptions.digits). */
@@ -135,7 +137,7 @@ export class ConversationService {
 
       let best: { value: T; text: string; score: number } | null = null;
       for (const text of heard) {
-        const value = interpret(text);
+        const value = interpret(text, text === r.text ? r.language : undefined);
         if (value === null) continue;
         if (!opts.score) return { kind: 'ok', value, text };
         const score = opts.score(value);

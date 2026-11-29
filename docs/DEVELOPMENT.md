@@ -179,7 +179,7 @@ public class SessionEvent {                               // append-only audit l
 }
 ```
 
-Event types (strings, keep exactly these so stats work): `session_started`, `step_started`, `step_done`, `language_switched`, `stt_heard`, `stt_misheard`, `silence_timeout`, `tap_fallback`, `stop_said`, `repeat_pressed`, `qr_scanned`, `sample_used`, `ocr_done`, `ocr_failed`, `address_corrected`, `address_unverified`, `payment_upi`, `payment_cash`, `payment_later`, `slip_printed`, `session_resumed`, `session_cancelled`, `operator_reset` (an operator had to reset the kiosk; counts against "without help"), `camera_unavailable` (no camera / permission denied; detail `{reason}`), `saved_for_later` (detail `{step}`; a saved slip does **not** log `slip_printed`, so it is not counted as completed).
+Event types (strings, keep exactly these so stats work): `session_started`, `step_started`, `step_done`, `language_switched`, `stt_heard`, `stt_misheard`, `silence_timeout`, `tap_fallback`, `stop_said`, `repeat_pressed`, `qr_scanned`, `sample_used`, `ocr_done`, `ocr_failed`, `address_corrected`, `address_unverified`, `payment_upi`, `payment_cash`, `payment_later`, `slip_printed`, `session_resumed`, `session_cancelled`, `operator_reset` (an operator had to reset the kiosk; counts against "without help"), `camera_unavailable` (no camera / permission denied; detail `{reason}`), `provider_fallback` (live speech failed, browser speech took over; detail `{reason}`), `saved_for_later` (detail `{step}`; a saved slip does **not** log `slip_printed`, so it is not counted as completed).
 
 ---
 
@@ -235,6 +235,7 @@ public interface IOcrProvider    { Task<string> ReadTextAsync(Stream image, Canc
 - `ProviderOptions` reads `SARVAM_API_KEY`, `AZURE_DI_ENDPOINT`, `AZURE_DI_KEY`, and overrides `SPEECH_PROVIDER` / `OCR_PROVIDER`.
 - Selection: key present and no override forcing mock → live; else mock. `/capabilities` reports the result.
 - Round 2: implement Sarvam **only if time allows on 29/30 Nov**; Azure DI is finale work. Until then the live classes may throw `NotImplementedException` and the endpoints return 503. **Check the vendor docs for current endpoints before implementing.**
+- **Sarvam (M8, docs read 29 Nov 2026):** STT `POST https://api.sarvam.ai/speech-to-text` (multipart: `file`, `model=saaras:v4`, `mode=transcribe`, `language_code=unknown` = auto-detect → `transcript`, `language_code`, `language_probability`; WebM/Opus from the browser is accepted). TTS `POST /text-to-speech` (JSON: `text` ≤ 2500 chars, `language_code`, `model=bulbul:v3`, `speaker=shubh`, `speech_sample_rate=22050`, `output_audio_codec=wav` → base64 WAV in `audios[0]`). Auth header `api-subscription-key` (set once on the named HttpClient; never logged). 8 s per attempt, one retry on network/5xx/timeout. Errors → ProblemDetails: bad key 403 → 502, quota 429 → 429, bad request → 502, else 503. Models/voice/base URL overridable: `SARVAM_STT_MODEL`, `SARVAM_TTS_MODEL`, `SARVAM_TTS_SPEAKER`, `SARVAM_BASE_URL`.
 
 ### Program.cs essentials
 
@@ -309,6 +310,7 @@ Same pattern for `OcrProvider { warm(); recognize(image: Blob|HTMLCanvasElement,
 - `SpeechRecognition` (`webkitSpeechRecognition` fallback), `lang` = current BCP-47 code, `interimResults=false`, `maxAlternatives=3`, one utterance per `listen()`.
 - 8 s without a result → resolve `{silence:true}`.
 - `speak()`: pick a voice from `speechSynthesis.getVoices()` matching the language; if none (common for `gu-IN`), fall back to a `hi-IN` voice and transliterate Gujarati text to Devanagari (the Unicode blocks are parallel) so the Hindi voice can pronounce it; if none at all, resolve immediately — the subtitle still shows the line.
+- **Live mode (`sarvam`)**: the factory returns `FallbackSpeechProvider` → `ServerSpeechProvider` (MediaRecorder WebM/Opus, energy-based end of speech: ~1 s quiet, max 8 s; digits: 2 s / 12 s; nothing uploaded on silence; mic kept open per visit) and plays `/api/speech/tts` audio (in-memory cache of 80 prompt/language pairs). The detected language switches the kiosk at the greeting with no language name needed. Any live failure (network, 5xx, quota, bad key) switches to `WebSpeechProvider` for the rest of the visit and logs `provider_fallback {reason}`; the next visit tries live again. A blocked mic is not a provider failure.
 - Dev only: `?dev=1&speech=fake` swaps in `DevSpeechProvider` (no mic/audio; the dev panel types what the citizen "says") so the voice flow can be tested without a microphone.
 - Never listen while speaking (cancel recognition before `speak`, start after `onend`) to avoid hearing itself.
 
@@ -448,6 +450,11 @@ Image tags are pinned (`sdk:11.0.100`, `aspnet:11.0.0-alpine3.24`, `node:22.23.5
 ```
 # Leave empty for mock mode (what judges run)
 SARVAM_API_KEY=
+# Optional (defaults): saaras:v4 / bulbul:v3 / shubh / https://api.sarvam.ai
+SARVAM_STT_MODEL=
+SARVAM_TTS_MODEL=
+SARVAM_TTS_SPEAKER=
+SARVAM_BASE_URL=
 AZURE_DI_ENDPOINT=
 AZURE_DI_KEY=
 # Force mock even when a key is set: webspeech | sarvam
