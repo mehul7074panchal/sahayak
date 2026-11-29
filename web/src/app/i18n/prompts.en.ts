@@ -174,6 +174,8 @@ export const en = {
   'identity.otpChecking': 'Checking the OTP…',
   'identity.otpVerified': 'The OTP is correct.',
   'identity.otpOk': 'OTP verified',
+  'greet.machine': "Namaste, I'm Sahayak, a machine assistant.",
+  'idle.speakToStart': 'No need to touch, just speak',
   'doc.bill': 'Electricity bill',
   'doc.voter': 'Voter card',
   'doc.ration': 'Ration card',

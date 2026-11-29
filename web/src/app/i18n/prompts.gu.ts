@@ -170,6 +170,8 @@ export const gu = {
   'identity.otpChecking': 'OTP તપાસીએ છીએ…',
   'identity.otpVerified': 'OTP બરાબર છે.',
   'identity.otpOk': 'OTP બરાબર છે',
+  'greet.machine': "નમસ્તે, હું સહાયક છું, એક મશીન.",
+  'idle.speakToStart': 'અડકવાની જરૂર નથી, બસ બોલો',
   'doc.bill': 'લાઇટ બિલ',
   'doc.voter': 'મતદાર કાર્ડ',
   'doc.ration': 'રેશન કાર્ડ',

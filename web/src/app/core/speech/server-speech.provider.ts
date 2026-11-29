@@ -70,6 +70,7 @@ export class ServerSpeechProvider implements SpeechProvider {
 
     const recorded = await this.record(stream, opts);
     if (recorded === 'aborted') return { error: 'aborted' };
+    if (recorded === 'locked') return { error: 'audio-locked' };
     if (recorded === 'silence') return { silence: true };
 
     let wav: Blob;
@@ -82,8 +83,8 @@ export class ServerSpeechProvider implements SpeechProvider {
 
     try {
       const step = this.store.step();
-      // Detect the language only at the greeting (where it is chosen); elsewhere the kiosk language is more accurate.
-      const r = await this.api.stt(wav, lang, { detect: step === 'greet', step: toApiStep(step) });
+      // Detect the language only where it is chosen (start screen, greeting); elsewhere the kiosk language is more accurate.
+      const r = await this.api.stt(wav, lang, { detect: step === 'greet' || step === 'idle', step: toApiStep(step) });
       if (!r.text.trim()) return { silence: true };
       const language = SUPPORTED.includes(r.language) ? r.language : undefined;
       return { text: r.text.trim(), confidence: r.confidence, alternatives: [], language };
@@ -100,7 +101,7 @@ export class ServerSpeechProvider implements SpeechProvider {
    * Record one turn. Energy (RMS) from an AnalyserNode decides when speech starts and ends; the quietest level
    * in the first 300 ms (the room) sets the threshold. No speech before the timeout → 'silence' (nothing uploaded).
    */
-  private record(stream: MediaStream, opts: ListenOptions): Promise<Blob | 'silence' | 'aborted'> {
+  private record(stream: MediaStream, opts: ListenOptions): Promise<Blob | 'silence' | 'aborted' | 'locked'> {
     const endSilence = opts.digits ? END_SILENCE_DIGITS_MS : END_SILENCE_MS;
     const maxMs = opts.digits ? MAX_DIGITS_MS : MAX_UTTERANCE_MS;
     const waitMs = opts.timeoutMs ?? DEFAULT_LISTEN_TIMEOUT_MS;
@@ -120,7 +121,7 @@ export class ServerSpeechProvider implements SpeechProvider {
 
       const startedAt = performance.now();
       let floor = Infinity, speechAt = 0, lastVoiceAt = 0;
-      let outcome: 'speech' | 'silence' | 'aborted' = 'silence';
+      let outcome: 'speech' | 'silence' | 'aborted' | 'locked' = 'silence';
 
       const finish = (o: typeof outcome) => {
         outcome = o;
@@ -131,7 +132,8 @@ export class ServerSpeechProvider implements SpeechProvider {
         void ctx.close();
         this._state.set('idle');
         this.stopAll = undefined;
-        resolve(outcome === 'speech' && chunks.length ? new Blob(chunks, { type: recorder.mimeType || 'audio/webm' }) : outcome === 'aborted' ? 'aborted' : 'silence');
+        resolve(outcome === 'speech' && chunks.length ? new Blob(chunks, { type: recorder.mimeType || 'audio/webm' })
+          : outcome === 'aborted' || outcome === 'locked' ? outcome : 'silence');
       };
       recorder.onstop = done;
 
@@ -141,11 +143,16 @@ export class ServerSpeechProvider implements SpeechProvider {
         for (const s of samples) sum += s * s;
         const rms = Math.sqrt(sum / samples.length);
         const now = performance.now();
+        // No touch on the page yet and no kiosk autoplay flag: Chrome keeps audio suspended (all zeros).
+        if (ctx.state !== 'running') { if (now - startedAt > 500) finish('locked'); return; }
         if (now - startedAt < 300) { floor = Math.min(floor, rms); return; }   // the room's quietest level
         // 2.5 × the room level, kept between 0.015 (quiet room) and 0.08 (noisy hall: speech is still above it).
         const threshold = Math.min(0.08, Math.max(0.015, (Number.isFinite(floor) ? floor : 0) * 2.5));
         if (rms > threshold) { lastVoiceAt = now; speechAt ||= now; }
-        if (speechAt && now - lastVoiceAt > endSilence) finish('speech');
+        if (speechAt && now - lastVoiceAt > endSilence) {
+          // Too short to be words (cough, door, clap): drop it, nothing is uploaded.
+          finish(opts.minSpeechMs && lastVoiceAt - speechAt < opts.minSpeechMs ? 'silence' : 'speech');
+        }
         else if (speechAt && now - speechAt > maxMs) finish('speech');
         else if (!speechAt && now - startedAt > waitMs) finish('silence');
       }, 100);

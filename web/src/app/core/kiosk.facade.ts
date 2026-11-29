@@ -11,6 +11,7 @@ import { DOC_LABEL, DocumentFlow } from './flows/document.flow';
 import { DEMO_NOTES, PaymentFlow } from './flows/payment.flow';
 import { SlipFlow } from './flows/slip.flow';
 import { InactivityFlow } from './flows/inactivity.flow';
+import { IdleWakeFlow, Wake } from './flows/idle-wake.flow';
 import { ResumeFlow } from './flows/resume.flow';
 import { KioskConfig } from './kiosk-config';
 import { IdentityFlow } from './flows/identity.flow';
@@ -57,6 +58,9 @@ export class KioskFacade {
   private readonly slip = inject(SlipFlow);
   private readonly resume = inject(ResumeFlow);
   private readonly inactivity = inject(InactivityFlow);
+  private readonly idleWake = inject(IdleWakeFlow);
+  /** Hands-free start: what the citizen said on the start screen, used once by the greeting. */
+  private pendingWake: Wake | null = null;
   private readonly config = inject(KioskConfig);
   private readonly router = inject(Router);
 
@@ -119,6 +123,8 @@ export class KioskFacade {
   readonly thanking = signal(false);
   readonly canSaveForLater = computed(() => this.resume.canSave());
   readonly stillThereAsking = this.inactivity.asking;
+  /** Live mode: the start screen is listening hands-free ("just speak"). */
+  readonly idleListening = this.idleWake.active;
 
   /** Name of the chosen document in the current language ("बिजली बिल"). */
   readonly docName = computed(() => this.t(DOC_LABEL[this.store.state().picked ?? 'electricityBill']));
@@ -131,6 +137,8 @@ export class KioskFacade {
     this.conversation.onStopWord = () => this.stop('voice');
     // Finishing (slip done / timeout, status screen closed): thank the citizen, then idle.
     this.slip.onDone = () => void this.farewell();
+    // Hands-free start (live mode): speech on the start screen begins the visit.
+    this.idleWake.onWake = w => void this.wakeByVoice(w);
     this.resume.onDone = () => void this.farewell();
     // "baad mein" after identity saves the request for later (on the payment screen it means "pay later").
     this.conversation.onLaterWord = () => {
@@ -338,6 +346,7 @@ export class KioskFacade {
   }
 
   private leaveAll(next: StepId): void {
+    this.idleWake.leave();
     this.conversation.abort();
     this.identity.leave();
     this.document.leave(next);
@@ -346,7 +355,27 @@ export class KioskFacade {
     this.resume.leave();
   }
 
+  /** The citizen spoke on the start screen: open a session and greet in their language. */
+  private async wakeByVoice(w: Wake): Promise<void> {
+    if (this.store.step() !== 'idle') return;
+    this.pendingWake = w;
+    await this.start();
+  }
+
+  /**
+   * Greeting after a hands-free start. The machine disclosure is always said first (UI-SPEC §4);
+   * if the task was already said, go straight on, else ask the usual question.
+   */
+  private async greetAfterWake(w: Wake): Promise<void> {
+    if (w.lang && w.lang !== this.store.lang()) this.switchLanguage(w.lang);
+    if (!w.intent) { void this.runGreet('greet.hello'); return; }
+    this.greeted = true;
+    await this.conversation.say('greet.machine');
+    if (this.store.step() === 'greet' && !this.store.stopped()) await this.acceptIntent(w.intent);
+  }
+
   private resetToIdle(): void {
+    this.pendingWake = null;
     if (this.speech instanceof FallbackSpeechProvider) this.speech.newVisit();   // live speech: try Sarvam again
     this.leaveAll('idle');
     this.camera.stop();
@@ -379,8 +408,10 @@ export class KioskFacade {
     switch (step) {
       case 'idle':
         this.conversation.show('idle.title');   // caption only: no speech before the first touch
+        this.idleWake.enter();                   // live mode: start by just speaking
         return;
       case 'greet':
+        if (this.pendingWake) { const w = this.pendingWake; this.pendingWake = null; void this.greetAfterWake(w); return; }
         if (this.store.state().heard) { void this.acceptIntent('address_change'); return; }
         void this.runGreet(this.greeted ? 'greet.short' : 'greet.hello');
         return;

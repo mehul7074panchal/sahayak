@@ -173,6 +173,8 @@ export const mr = {
   'identity.otpChecking': 'OTP तपासत आहोत…',
   'identity.otpVerified': 'OTP बरोबर आहे.',
   'identity.otpOk': 'OTP बरोबर आहे',
+  'greet.machine': "नमस्कार, मी सहायक आहे, एक मशीन.",
+  'idle.speakToStart': 'स्पर्श करण्याची गरज नाही, फक्त बोला',
   'doc.bill': 'वीज बिल',
   'doc.voter': 'मतदार कार्ड',
   'doc.ration': 'रेशन कार्ड',

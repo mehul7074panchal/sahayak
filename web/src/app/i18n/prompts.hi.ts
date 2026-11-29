@@ -170,6 +170,8 @@ export const hi = {
   'identity.otpChecking': 'OTP जाँच रहे हैं…',
   'identity.otpVerified': 'OTP सही है।',
   'identity.otpOk': 'OTP सही है',
+  'greet.machine': "नमस्ते, मैं सहायक हूँ, एक मशीन।",
+  'idle.speakToStart': 'छूने की ज़रूरत नहीं, बस बोलिए',
   'doc.bill': 'बिजली बिल',
   'doc.voter': 'वोटर कार्ड',
   'doc.ration': 'राशन कार्ड',

@@ -23,6 +23,12 @@ import { Icon } from '../shared/icon';
       </span>
       <span class="flex-1 text-left">{{ facade.t('idle.checkStatus') }}</span>
     </button>
+    @if (facade.idleListening()) {
+      <!-- Live mode: the start screen listens hands-free -->
+      <div class="flex items-center gap-2 self-center text-[17px] font-bold text-ink-muted" data-testid="idle-listening">
+        <span class="ring h-[10px] w-[10px] rounded-full bg-accent"></span>{{ facade.t('idle.speakToStart') }}
+      </div>
+    }
   `,
 })
 export class IdleStep {

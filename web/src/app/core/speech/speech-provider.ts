@@ -11,6 +11,7 @@ export type SpeechError =
   | 'unsupported'    // browser has no speech recognition
   | 'key-not-set'    // live provider without key (503)
   | 'aborted'        // cancelled by us (stop, repeat, step change)
+  | 'audio-locked'   // browser blocks audio until the first touch on the page (not a provider failure)
   | 'other';
 
 export type SttResult =
@@ -27,6 +28,8 @@ export interface ListenOptions {
    * Providers that cannot do this may ignore it.
    */
   digits?: { wanted: number; count: (text: string) => number };
+  /** Ignore sounds shorter than this (a cough, a door): they are not uploaded. Used by hands-free start. */
+  minSpeechMs?: number;
 }
 
 /** Strategy for speech in/out. Mock = browser Web Speech; live = server (Sarvam). */
