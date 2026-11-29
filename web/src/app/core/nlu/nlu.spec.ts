@@ -75,7 +75,8 @@ describe('nlu', () => {
   });
 
   it('confirm replies', () => {
-    for (const t of ['ठीक है', 'हाँ', 'aage', 'ok', 'બરાબર', 'आगे चलो', 'theek hai']) expect(confirmReply(t)).toBe('yes');
+    for (const t of ['ठीक है', 'हाँ', 'aage', 'ok', 'બરાબર', 'आगे चलो', 'theek hai', 'हो', 'ठीक आहे', 'पुढे']) expect(confirmReply(t)).toBe('yes');
+    expect(confirmReply('पत्ता बदलायचा आहे')).toBe('change');
     for (const t of ['बदलना है', 'nahi', 'galat hai', 'બદલવું છે']) expect(confirmReply(t)).toBe('change');
     expect(confirmReply('plot 41 shanti nagar pandesara surat')).toEqual({ correction: 'plot 41 shanti nagar pandesara surat' });
     expect(confirmReply('ठीक है प्लॉट 41')).toEqual({ correction: 'ठीक है प्लॉट 41' });

@@ -341,7 +341,7 @@ Same pattern for `OcrProvider { warm(); recognize(image: Blob|HTMLCanvasElement,
 
 ### 7.7 i18n prompts
 
-`i18n/prompts.<lang>.ts` export flat objects with the **same keys**. Gujarati and Hindi complete and natural; English complete; Marathi screens complete (voice best-effort). Keys (minimum):
+`i18n/prompts.<lang>.ts` export flat objects with the **same keys**. Gujarati, Hindi and Marathi complete and natural (`prompts.mr.ts`: polite plural, पावती for slip, अर्ज for request); English complete. Keys (minimum):
 
 `idle.title`, `greet.hello`, `greet.ok`, `aadhaar.place`, `aadhaar.found`, `identity.finger`, `identity.otp`, `doc.place`, `doc.reading`, `confirm.read`, `confirm.mismatch`, `payment.ask`, `cash.insert`, `cash.received`, `upi.scan`, `upi.received`, `slip.done`, `slip.pending`, `resume.show`, `resume.status`, `common.sayStopAnytime`, `common.didNotHear`, `common.notUnderstood`, `common.tapInstead`, `common.stopped`, `common.cameraRetry`, `common.callOperator`, plus `<key>.simple` variants for the rephrase.
 
