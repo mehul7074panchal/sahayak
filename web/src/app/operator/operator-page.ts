@@ -108,6 +108,7 @@ const STEP_NAMES: Record<string, string> = {
           }
         }
       }
+      <footer class="pt-2 text-center text-[13px] text-ink-muted" data-testid="op-footer">Built by Team Bol Bharat</footer>
     </div>
   `,
 })

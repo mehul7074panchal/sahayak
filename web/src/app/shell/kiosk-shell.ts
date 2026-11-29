@@ -24,6 +24,7 @@ import { PrintSlip } from './print-slip';
 import { PromptBand } from './prompt-band';
 import { Stage } from './stage';
 import { StillThere } from './still-there';
+import { TeamCredit } from './team-credit';
 import { Thanks } from './thanks';
 import { StopOverlay } from './stop-overlay';
 
@@ -32,7 +33,7 @@ import { StopOverlay } from './stop-overlay';
   selector: 'app-kiosk-shell',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    Stage, HeaderProgress, Avatar, PromptBand, CaptionStrip, BottomKeys, StopOverlay, StillThere, Thanks, DevPanel, PrintSlip,
+    Stage, HeaderProgress, Avatar, PromptBand, CaptionStrip, BottomKeys, StopOverlay, StillThere, Thanks, TeamCredit, DevPanel, PrintSlip,
     IdleStep, GreetStep, AadhaarStep, IdentityStep, DocumentStep, ConfirmStep,
     PaymentStep, CashStep, UpiStep, SubmittingStep, SlipStep, ResumeStep,
   ],
@@ -67,6 +68,9 @@ import { StopOverlay } from './stop-overlay';
           </main>
         </div>
 
+        @if (facade.step() === 'idle' && !facade.thanking()) {
+          <app-team-credit />   <!-- idle screen only -->
+        }
         <app-caption-strip />
         <app-bottom-keys />
 
