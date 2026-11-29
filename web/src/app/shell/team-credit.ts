@@ -1,25 +1,26 @@
 import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
 
-/** Logo files tried in order; if none loads, only the text is shown. */
-const LOGOS = ['/brand/bol-bharat-logo.svg', '/brand/bol-bharat-logo.png'];
+/** Team logo (cut from "Bol Bharat Logo MAIN.pdf": colour horizontal version, 4× for sharp screens). */
+const LOGO = '/brand/bol-bharat-logo.png';
 
 /**
  * Team credit, idle screen only (bottom-left, just above the Stop key), low emphasis.
+ * The logo already reads "बोल भारत · BOL BHARAT", so the text "Team Bol Bharat" shows only if it fails to load.
  * Not on any other citizen screen and not on the printed slip (print hides the whole stage).
  */
 @Component({
   selector: 'app-team-credit',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'pointer-events-none absolute bottom-[117px] left-6 z-0 flex h-[26px] items-center gap-2 opacity-70', 'data-testid': 'team-credit' },
+  host: { class: 'pointer-events-none absolute bottom-[117px] left-6 z-0 flex h-[36px] items-center gap-2 opacity-80', 'data-testid': 'team-credit' },
   template: `
-    @if (logo() < logos.length) {
-      <img [src]="logos[logo()]" alt="" height="26" class="h-[26px] w-auto" (error)="logo.set(logo() + 1)" data-testid="team-logo" />
+    @if (logoOk()) {
+      <img [src]="logo" alt="Team Bol Bharat" height="36" class="h-[36px] w-auto" (error)="logoOk.set(false)" data-testid="team-logo" />
+    } @else {
+      <span class="text-[13px] text-ink-muted">Team Bol Bharat</span>
     }
-    <span class="text-[13px] text-ink-muted">Team Bol Bharat</span>
   `,
 })
 export class TeamCredit {
-  protected readonly logos = LOGOS;
-  /** Index of the logo file being tried; past the end = text only. */
-  protected readonly logo = signal(0);
+  protected readonly logo = LOGO;
+  protected readonly logoOk = signal(true);
 }
