@@ -81,20 +81,22 @@ public static class LiveOnly
         catch (LiveProviderException e)
         {
             log.Turn(kind, step, 0, timer.ElapsedMilliseconds, error: e.Code);
-            return Problem(e);
+            return Problem(e, kind);
         }
     }
 
     /// <summary>Typed failure → ProblemDetails with "code" (auth | quota | network | provider_unavailable | bad_request).</summary>
-    public static IResult Problem(LiveProviderException e)
+    public static IResult Problem(LiveProviderException e, string? kind = null)
     {
+        // Name the right service: OCR failures used to say "Speech provider".
+        var who = kind switch { "ocr" => "OCR provider (Azure)", "llm" => "Language model (Sarvam)", _ => "Speech provider (Sarvam)" };
         var (status, title) = e.Code switch
         {
-            LiveErrors.Auth => (502, "Speech provider rejected the API key"),
-            LiveErrors.Quota => (402, "Speech provider credits or rate limit used up"),
-            LiveErrors.Network => (503, "Speech provider unreachable"),
-            LiveErrors.BadRequest => (502, "Speech provider refused the request"),
-            _ => (503, "Speech provider unavailable"),
+            LiveErrors.Auth => (502, $"{who} rejected the API key"),
+            LiveErrors.Quota => (402, $"{who} credits or rate limit used up"),
+            LiveErrors.Network => (503, $"{who} unreachable"),
+            LiveErrors.BadRequest => (502, $"{who} refused the request"),
+            _ => (503, $"{who} unavailable"),
         };
         return Results.Problem(statusCode: status, title: title, extensions: new Dictionary<string, object?> { ["code"] = e.Code });
     }
