@@ -23,7 +23,7 @@ export class CameraService {
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
         audio: false,
-        video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } },
+        video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } },   // detail for dense QRs
       });
       if (req !== this.request) {           // stopped while the permission prompt was open
         stream.getTracks().forEach(t => t.stop());

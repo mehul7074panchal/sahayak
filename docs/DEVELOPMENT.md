@@ -216,7 +216,7 @@ Use `record` DTOs in `Contracts/Dtos.cs`, `MapGroup` per area, `Results.Problem`
 
 - **MockUidaiService**: the demo Aadhaar QR contains JSON
   `{"t":"SAHAYAK_DEMO","name":"Ramesh Kumar","uid":"999911111234","mobile":"9999907890"}`.
-  Accept only `t == "SAHAYAK_DEMO"` (real Aadhaar secure QR is out of scope). Return `aadhaarMasked = "XXXX XXXX " + last4`, `mobileMasked = "******" + last4`. **Never store `uid` or the full mobile.**
+  Accept only `t == "SAHAYAK_DEMO"` (real Aadhaar secure QR is out of scope). The web app recognises a real Aadhaar QR in the browser (Secure QR = long decimal number; old QR = XML with `uid=`), **never sends it**, and says the prototype reads only the sample card. The scanner alternates a downscaled whole frame with a full-resolution centre crop, because a dense Secure QR (~109×109 modules) does not decode at 640 px. Return `aadhaarMasked = "XXXX XXXX " + last4`, `mobileMasked = "******" + last4`. **Never store `uid` or the full mobile.**
 - **OTP**: any 6 digits are accepted. Log the event, store nothing.
 - **AddressMatcher** (`Services/AddressMatcher.cs`): normalise both strings (lower case, strip punctuation, collapse spaces, map Devanagari/Gujarati digits to ASCII), split into tokens, score = 60 × token-set Jaccard + 40 × (pincodes equal ? 1 : 0), rounded 0–100. `verified = score >= 70`. Add 4–5 xUnit tests if time allows.
 - **RequestNumberGenerator**: `SHY-` + 6 random digits, retry on collision.

@@ -6,6 +6,7 @@ import { SessionView } from '../api.types';
 import { CameraService, CameraState } from '../camera/camera.service';
 import { CaptionsService } from '../captions.service';
 import { KioskFacade } from '../kiosk.facade';
+import { classifyQr } from './identity.flow';
 import { QrScannerService } from '../qr/qr-scanner.service';
 import { SPEECH_PROVIDER, SpeechProvider, SpeechState, SttResult } from '../speech/speech-provider';
 
@@ -97,6 +98,29 @@ describe('Identity steps (aadhaar + OTP)', () => {
     expect(events().map(e => e.eventType)).toEqual(expect.arrayContaining(['sample_used', 'qr_scanned']));
     // never the payload
     expect(JSON.stringify(events())).not.toContain('999911111234');
+  });
+
+  it('classifies QR payloads', () => {
+    expect(classifyQr(DEMO_QR)).toBe('demo');
+    expect(classifyQr('6'.repeat(1500))).toBe('real-aadhaar');                        // Secure QR (fake digits)
+    expect(classifyQr('<PrintLetterBarcodeData uid="999999999999" name="X"/>')).toBe('real-aadhaar');
+    expect(classifyQr('upi://pay?pa=x@y')).toBe('other');
+  });
+
+  it('a real Aadhaar QR is never sent to the API; the kiosk says "sample card only"', async () => {
+    let resolveScan!: (t: string) => void;
+    qr.scanVideo.mockImplementationOnce(() => new Promise<string>(r => (resolveScan = r)));
+    facade.goTo('identity'); await settle();
+    facade.goTo('aadhaar'); await settle();
+    resolveScan('1'.repeat(1500));
+    await settle();
+    expect(api['identity']).not.toHaveBeenCalled();
+    expect(facade.scanHint()).toBe('demoOnly');
+    expect(speech.spoken).toContain(facade.t('aadhaar.demoOnly'));
+    expect(JSON.stringify(events())).not.toContain('1111111111');
+    vi.advanceTimersByTime(5100);
+    await settle();
+    expect(qr.scanVideo).toHaveBeenCalledTimes(3);   // scanning resumed
   });
 
   it('422 from the API says the card could not be read', async () => {

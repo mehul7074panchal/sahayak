@@ -74,6 +74,8 @@ export const gu = {
   'stop.restart': 'શરૂઆતથી',
   'aadhaar.useSample': 'નમૂના આધાર કાર્ડ વાપરો',
   'aadhaar.unreadable': 'આ કાર્ડ વાંચી શકાયું નહીં.',
+  'aadhaar.demoOnly': 'આ પ્રોટોટાઇપ અસલી આધાર વાંચતું નથી. નમૂના કાર્ડવાળું બટન અડકો.',
+  'aadhaar.retryOrSample': 'કાર્ડ સીધું અને પ્રકાશમાં રાખો, અથવા નમૂના કાર્ડવાળું બટન અડકો.',
   'aadhaar.noCamera': 'કેમેરા મળ્યો નહીં. નમૂના કાર્ડવાળું બટન અડકો.',
   'aadhaar.cameraStarting': 'કેમેરા ચાલુ થાય છે…',
   'aadhaar.identityFound': 'ઓળખ મળી ગઈ',

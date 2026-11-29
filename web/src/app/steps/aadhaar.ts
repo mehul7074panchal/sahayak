@@ -22,6 +22,9 @@ import { Icon } from '../shared/icon';
           @switch (facade.scanHint()) {
             @case ('retry') { <p class="m-0 text-[17px] font-bold text-warn-text">{{ facade.t('common.cameraRetry') }}</p> }
             @case ('help') { <p class="m-0 text-[17px] font-bold text-warn-text">{{ facade.t('common.callOperator') }}</p> }
+            @case ('demoOnly') {
+              <p class="m-0 rounded-lg bg-warn-bg px-3 py-2 text-[17px] font-bold text-warn-text" data-testid="demo-only">{{ facade.t('aadhaar.demoOnly') }}</p>
+            }
           }
           @if (facade.cameraState() === 'no-camera' || facade.cameraState() === 'denied') {
             <p class="m-0 text-[16px] text-ink-muted" data-testid="no-camera">{{ facade.t('aadhaar.noCamera') }}</p>

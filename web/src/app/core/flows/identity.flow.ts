@@ -16,7 +16,23 @@ const SHOW_RESULT_MS = 1500;
 const MAX_VOICE_OTP_TRIES = 3;
 
 /** What the Aadhaar screen shows besides the camera. */
-export type ScanHint = null | 'retry' | 'help';
+export type ScanHint = null | 'retry' | 'help' | 'demoOnly';
+
+export type QrKind = 'demo' | 'real-aadhaar' | 'other';
+
+/**
+ * What a decoded QR is, decided in the browser. A real Aadhaar QR (Secure QR: a long decimal number;
+ * old QR: XML with uid=) is recognised here and never sent anywhere: the prototype reads only the
+ * demo card (DEVELOPMENT.md §6, H8).
+ */
+export function classifyQr(text: string): QrKind {
+  const t = text.trim();
+  if (t.startsWith('{') && t.includes('SAHAYAK_DEMO')) return 'demo';
+  if (/^[0-9]{100,}$/.test(t) || t.includes('PrintLetterBarcodeData') || /uid\s*=\s*["']?[0-9]{12}/i.test(t)) return 'real-aadhaar';
+  return 'other';
+}
+
+const REAL_CARD_PAUSE_MS = 5000;    // after "this reads only the sample card", give time to switch
 
 const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
 
@@ -102,11 +118,11 @@ export class IdentityFlow {
       hints++;
       if (hints < MAX_RETRY_HINTS) {
         this.scanHint.set('retry');
-        void this.conversation.say('common.cameraRetry');
+        void this.conversation.say(hints === 1 ? 'common.cameraRetry' : 'aadhaar.retryOrSample');
         this.timers.push(setTimeout(hint, RETRY_AFTER_MS));
       } else {
         this.scanHint.set('help');   // keep scanning; sample button + operator line stay on screen
-        void this.conversation.say('common.cameraRetry').then(() => { if (run === this.run) void this.conversation.say('common.callOperator'); });
+        void this.conversation.say('aadhaar.retryOrSample').then(() => { if (run === this.run) void this.conversation.say('common.callOperator'); });
       }
     };
     this.timers.push(setTimeout(hint, RETRY_AFTER_MS));
@@ -118,6 +134,10 @@ export class IdentityFlow {
 
   private async handleQr(payload: string, via: 'camera' | 'sample', run: number): Promise<void> {
     if (this.busy) return;
+    if (classifyQr(payload) === 'real-aadhaar') {
+      await this.realCardShown(run);
+      return;
+    }
     this.busy = true;
     this.scan?.abort();
     this.timers.forEach(clearTimeout);
@@ -144,6 +164,18 @@ export class IdentityFlow {
     this.camera.stop();                       // light off as soon as the card is read
     this.scanHint.set(null);
     await this.finishAadhaar(run);
+  }
+
+  /** A real Aadhaar was shown: nothing is sent or stored; say "sample card only", then scan again. */
+  private async realCardShown(run: number): Promise<void> {
+    this.scan?.abort();
+    this.timers.forEach(clearTimeout);
+    this.events.log('qr_scanned', { via: 'camera', rejected: 'real-aadhaar' });   // no payload
+    this.scanHint.set('demoOnly');
+    await this.conversation.say('aadhaar.demoOnly');
+    this.timers.push(setTimeout(() => {
+      if (run === this.run && this.camera.state() === 'live' && !this.store.state().scanned) this.scanLoop(run);
+    }, REAL_CARD_PAUSE_MS));
   }
 
   private async finishAadhaar(run: number): Promise<void> {

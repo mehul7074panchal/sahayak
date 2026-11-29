@@ -78,6 +78,8 @@ export const en = {
   'stop.restart': 'Start over',
   'aadhaar.useSample': 'Use the sample Aadhaar card',
   'aadhaar.unreadable': 'This card could not be read.',
+  'aadhaar.demoOnly': 'This prototype does not read real Aadhaar cards. Touch the sample card button.',
+  'aadhaar.retryOrSample': 'Hold the card straight and in good light, or touch the sample card button.',
   'aadhaar.noCamera': 'No camera found. Touch the sample card button.',
   'aadhaar.cameraStarting': 'Starting the camera…',
   'aadhaar.identityFound': 'Identity found',

@@ -74,6 +74,8 @@ export const hi = {
   'stop.restart': 'शुरू से',
   'aadhaar.useSample': 'नमूना आधार कार्ड इस्तेमाल करें',
   'aadhaar.unreadable': 'यह कार्ड पढ़ा नहीं जा सका।',
+  'aadhaar.demoOnly': 'यह प्रोटोटाइप असली आधार नहीं पढ़ता। नमूना कार्ड वाला बटन छूइए।',
+  'aadhaar.retryOrSample': 'कार्ड सीधा और रोशनी में रखिए, या नमूना कार्ड वाला बटन छूइए।',
   'aadhaar.noCamera': 'कैमरा नहीं मिला। नमूना कार्ड वाला बटन छूइए।',
   'aadhaar.cameraStarting': 'कैमरा चालू हो रहा है…',
   'aadhaar.identityFound': 'पहचान मिल गई',
