@@ -66,7 +66,7 @@ import { AvatarState } from '../core/kiosk.store';
           {{ facade.t('avatar.speaking') }}
         </div>
       } @else if (state() === 'listening') {
-        <div class="flex items-center gap-2 rounded-full bg-warn-bg px-[14px] py-[6px] text-[15px] font-bold text-warn-text">
+        <div class="flex items-center gap-2 rounded-full bg-warn-bg px-[14px] py-[6px] text-[15px] font-bold text-warn-text" data-testid="avatar-listening">
           <span class="ring h-[10px] w-[10px] rounded-full bg-accent"></span>
           {{ facade.t('avatar.listening') }}
         </div>

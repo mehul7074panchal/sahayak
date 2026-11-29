@@ -496,19 +496,23 @@ If time runs short, cut in this order: M8 → Marathi voice → insights styling
 
 ## 12. Test checklist (manual, before submitting)
 
-- [ ] Fresh clone on a second machine: `docker compose up --build` works with no `.env`.
-- [ ] Whole flow in mock mode by **voice** (Chrome, mic allowed).
-- [ ] Whole flow by **tap only** (mic blocked) with sample buttons (camera blocked).
-- [ ] Language: Gujarati greeting → Hindi switch; English path works.
-- [ ] Stop at three different steps → Continue and Start over both work.
-- [ ] Silence 8 s re-prompts; 2 misses switch to tap mode.
-- [ ] Wrong spoken address → "unverified" on the slip.
-- [ ] Pay later → pending slip → resume by slip QR → pay → submitted.
-- [ ] Database has no full Aadhaar number and no images (`sqlite3 sahayak.db "select * from Sessions"`).
-- [ ] Operator page: PIN required; stats update after runs.
-- [ ] Every caption appears and fades; Repeat re-shows the last line.
-- [ ] No console errors; no network calls to anything except `/api` (and Google Fonts if not self-hosted).
-- [ ] `git log` shows steady commits from 27–30 Nov; ≥ 300 lines of our own code.
+Results of the M9 run (30 Nov 2026). `[x]` = checked; automated items name the check. `[ ]` = still to do by hand.
+Automated: `cd web && npm run e2e` (Playwright, Chrome, `?dev=1&speech=fake`, against `docker compose up`).
+
+- [x] Fresh clone: `docker compose up --build` works with no `.env`. *Fresh copy of the repo (git-tracked files only, no `.env`) in a temp folder on this machine:* `/api/health` ok, `/api/capabilities` = `webspeech` / `tesseract` (`mode: dev`), all keys empty, live endpoints → 503 `key not set`, UI loads, smoke test passes on it. **Still to do: a second machine.**
+- [ ] Whole flow in mock mode by **voice** (Chrome, mic allowed). *The smoke test uses the dev "heard" input, not a microphone; real voice was tested during M3–M8 (Web Speech and Sarvam). Recheck by hand.*
+- [ ] Whole flow by **tap only** (mic blocked) with sample buttons (camera blocked). *Sample buttons are used by the smoke test; a mic-blocked run is manual.*
+- [x] Language: Gujarati greeting → Hindi switch *(smoke test: "mujhe address badalna hai" → Hindi)*. [ ] English path: manual.
+- [ ] Stop at three different steps → Continue and Start over both work. *Manual (was scripted in M7, not in the e2e suite).*
+- [ ] Silence 8 s re-prompts; 2 misses switch to tap mode. *Manual (was scripted in M3).*
+- [x] Wrong spoken address → "unverified" on the slip *(smoke test, UPI path: "जमा हुआ · अपुष्ट")*.
+- [x] Pay later → pending slip → resume → pay → submitted *(smoke test; resume by spoken request number, same number kept)*. Also save for later → "अधूरा" slip → resume at the document step → submitted. Resume by **slip QR on the camera**: manual.
+- [x] Database has no full Aadhaar number and no images. *Every table and column scanned (fresh DB after the smoke test, and the dev DB with 2 690 rows incl. live runs): no 12-digit number, no 10-digit mobile, no OTP value, no base64 image / data URI, no BLOB values; only `XXXX XXXX 1234` and `******7890`.*
+- [x] Operator page: PIN required; stats update after runs *(API: `/api/stats` 401 without PIN, 200 with; total sessions 216 → 220 after a Postman run)*. The page itself: manual.
+- [ ] Every caption appears and fades; Repeat re-shows the last line. *Manual.*
+- [x] No console errors; no network calls to anything except `/api` *(smoke test fails on any console error/warning, page error or request to another origin: none in all 4 paths)*.
+- [x] `git log` shows steady commits from 27–30 Nov *(27: 2, 28: 3, 29: 39, 30: release; only overnight gaps)*; ≥ 300 lines of our own code *(≈ 1 800 API, 400 API tests, 7 700 web, 170 e2e; non-blank)*.
+- [x] Secrets: `.env` never tracked (0 commits); `.env.example` keys empty; no Sarvam-style (`sk_…`), Azure-style (32-hex / 84-char) or `KEY=value` strings in tracked files or in `git log -p --all`; the real keys appear nowhere in git or in the JS bundle served to the browser.
 - [ ] Real-user test with 3–5 people (sample cards, consent first); export `/api/stats` numbers for the deck.
 
 ---

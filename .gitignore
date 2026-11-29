@@ -24,3 +24,7 @@ dist/
 
 # Real documents for local testing only (never committed)
 samples/local/
+
+# Playwright output
+web/test-results/
+web/playwright-report/
