@@ -38,7 +38,7 @@ describe('FallbackSpeechProvider (live → browser speech)', () => {
     live.listen.mockResolvedValue({ error: 'network' });
     const r = await p.listen('gu-IN');
     expect(r).toMatchObject({ text: 'browser' });
-    expect(log).toHaveBeenCalledWith('provider_fallback', { reason: 'stt-network' });
+    expect(log).toHaveBeenCalledWith('provider_fallback', { engine: 'speech', reason: 'stt-network' });
     expect(p.isLive()).toBe(false);
     await p.listen('gu-IN');
     await p.speak('नमस्ते', 'hi-IN');
@@ -51,7 +51,7 @@ describe('FallbackSpeechProvider (live → browser speech)', () => {
     live.speak.mockRejectedValue(new LiveSpeechError('tts-429'));
     await p.speak('नमस्ते', 'hi-IN');
     expect(web.speak).toHaveBeenCalledWith('नमस्ते', 'hi-IN');
-    expect(log).toHaveBeenCalledWith('provider_fallback', { reason: 'tts-429' });
+    expect(log).toHaveBeenCalledWith('provider_fallback', { engine: 'speech', reason: 'tts-429' });
   });
 
   it('a blocked mic is not a provider failure (no fallback)', async () => {

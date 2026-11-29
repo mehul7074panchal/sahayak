@@ -65,7 +65,7 @@ export class ApiService {
   }
   ocr(image: Blob) {
     const form = new FormData();
-    form.append('image', image, 'image.png');
+    form.append('image', image, image.type === 'image/jpeg' ? 'image.jpg' : 'image.png');
     return this.post<OcrView>('/ocr', form);
   }
 

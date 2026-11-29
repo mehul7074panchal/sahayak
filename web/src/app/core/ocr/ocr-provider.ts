@@ -7,7 +7,8 @@ export interface OcrResult {
 }
 
 export class OcrError extends Error {
-  constructor(readonly reason: 'key-not-set' | 'engine' | 'network') { super(reason); }
+  /** 'engine' (Tesseract), 'key-not-set', or the API's typed code: auth | quota | network | provider_unavailable | bad_request. */
+  constructor(readonly reason: string) { super(reason); }
 }
 
 /** Strategy for OCR. Mock = Tesseract.js in the browser; live = server (Azure DI). Images are never stored. */

@@ -19,3 +19,6 @@ dist/
 .DS_Store
 .vs/
 .idea/
+
+# Real documents for local testing only (never committed)
+samples/local/

@@ -57,6 +57,6 @@ export class FallbackSpeechProvider implements SpeechProvider {
     this.usingLive.set(false);
     this.live.releaseMic();
     console.info(`Sahayak: live speech failed (${reason}); using browser speech for this visit.`);   // expected path, not an error
-    this.events.log('provider_fallback', { reason });
+    this.events.log('provider_fallback', { engine: 'speech', reason });
   }
 }

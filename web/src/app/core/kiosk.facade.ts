@@ -19,6 +19,8 @@ import { AvatarState, KioskState, KioskStore, VoiceState } from './kiosk.store';
 import { Intent, detectIntent, detectLanguageName, guessLanguage } from './nlu/nlu';
 import { DevSpeechProvider } from './speech/dev-speech.provider';
 import { FallbackSpeechProvider } from './speech/fallback-speech.provider';
+import { FallbackOcrProvider } from './ocr/fallback-ocr.provider';
+import { OCR_PROVIDER } from './ocr/ocr-provider';
 import { SPEECH_PROVIDER } from './speech/speech-provider';
 import { StepId } from './steps';
 import { UiSettings } from './ui-settings';
@@ -51,6 +53,7 @@ export class KioskFacade {
   private readonly captions = inject(CaptionsService);
   private readonly settings = inject(UiSettings);
   private readonly speech = inject(SPEECH_PROVIDER);
+  private readonly ocr = inject(OCR_PROVIDER);
   private readonly identity = inject(IdentityFlow);
   private readonly camera = inject(CameraService);
   private readonly document = inject(DocumentFlow);
@@ -377,6 +380,7 @@ export class KioskFacade {
   private resetToIdle(): void {
     this.pendingWake = null;
     if (this.speech instanceof FallbackSpeechProvider) this.speech.newVisit();   // live speech: try Sarvam again
+    if (this.ocr instanceof FallbackOcrProvider) this.ocr.newVisit();            // live OCR: try Azure again
     this.leaveAll('idle');
     this.camera.stop();
     this.slip.reset();

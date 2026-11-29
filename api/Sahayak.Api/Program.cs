@@ -43,6 +43,21 @@ builder.Services.AddHttpClient(SarvamClient.HttpClientName, c =>
     if (!string.IsNullOrWhiteSpace(providerOptions.SarvamApiKey))
         c.DefaultRequestHeaders.Add("api-subscription-key", providerOptions.SarvamApiKey);
 });
+// Azure Document Intelligence (live OCR): endpoint + key header in one place; the key is never logged.
+builder.Services.AddHttpClient(AzureDocIntelligenceOcr.HttpClientName, c =>
+{
+    if (Uri.TryCreate((providerOptions.AzureDiEndpoint ?? "").TrimEnd('/') + "/", UriKind.Absolute, out var endpoint))
+        c.BaseAddress = endpoint;
+    c.Timeout = TimeSpan.FromSeconds(20);   // the provider's own total limit is 10 s
+    if (!string.IsNullOrWhiteSpace(providerOptions.AzureDiKey))
+        c.DefaultRequestHeaders.Add("Ocp-Apim-Subscription-Key", providerOptions.AzureDiKey);
+});
+// H9: keep multipart uploads (document photos, audio) in memory; never spill them to a temp file on disk.
+builder.Services.Configure<Microsoft.AspNetCore.Http.Features.FormOptions>(o =>
+{
+    o.MemoryBufferThreshold = 5 * 1024 * 1024;
+    o.MultipartBodyLengthLimit = 5 * 1024 * 1024;
+});
 builder.Services.AddMemoryCache(o => o.SizeLimit = 300);   // TTS audio of fixed prompts (1 unit per clip)
 builder.Services.AddSingleton<SarvamClient>();
 builder.Services.AddSingleton<SarvamLlm>();
