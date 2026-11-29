@@ -2,7 +2,7 @@ import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import {
-  AddressRequest, AddressView, CapabilitiesView, ClientEventRequest, CreateSessionRequest, DocType,
+  AddressRequest, AddressView, ApiStep, CapabilitiesView, ClientEventRequest, CreateSessionRequest, DocType,
   HealthView, IdentityView, KioskUpdateRequest, KioskView, Lang, OcrView, OtpView, PaymentRequest,
   SessionStatusView, SessionView, SlipView, StatsView, SttView,
 } from './api.types';
@@ -43,6 +43,8 @@ export class ApiService {
   payment(id: string, body: PaymentRequest) { return this.post<SessionView>(`/sessions/${id}/payment`, body); }
   submit(id: string) { return this.post<SlipView>(`/sessions/${id}/submit`, {}); }
   event(id: string, body: ClientEventRequest) { return this.post<void>(`/sessions/${id}/events`, body); }
+  /** Save for later (FR-14): remember the step to resume at. */
+  saveStep(id: string, step: ApiStep) { return firstValueFrom(this.http.patch<SessionView>(`${this.base}/sessions/${id}/step`, { step })); }
 
   // ---- Live-only (503 in mock mode) ----
   stt(audio: Blob, languageHint?: Lang) {

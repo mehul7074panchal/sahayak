@@ -77,6 +77,11 @@ export function guessLanguage(text: string): Lang | null {
   return best.score > 0 && best.score > second.score ? best.lang : null;
 }
 
+/** "Later" words (baad mein / बाद में / પછી / later / नंतर): pay later, or save the request for later. */
+export function isLater(text: string): boolean {
+  return containsAny(text, PAYMENT.later);
+}
+
 export function isStop(text: string): boolean {
   return containsAny(text, STOP);
 }

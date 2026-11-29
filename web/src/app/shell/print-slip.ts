@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { KioskFacade } from '../core/kiosk.facade';
 import { PromptKey } from '../i18n';
+import { SLIP_KIND } from '../steps/slip';
 
 /**
  * Print-only slip for an 80 mm thermal printer (hidden on screen; see @media print in styles.css).
@@ -35,8 +36,7 @@ export class PrintSlip {
   protected readonly bilingual = computed(() => this.facade.lang() !== 'en-IN');
   private readonly status = computed(() => this.facade.state().slip?.status);
   protected readonly rows = computed<{ label: PromptKey; value: PromptKey }[]>(() => {
-    const s = this.status();
-    const k = s === 'paymentPending' ? 'pending' : s === 'unverified' ? 'unverified' : 'submitted';
+    const k = SLIP_KIND[this.status() ?? 'submitted'];
     return [
       { label: 'slip.task', value: 'slip.taskValue' },
       { label: 'slip.status', value: `slip.st.${k}` as PromptKey },

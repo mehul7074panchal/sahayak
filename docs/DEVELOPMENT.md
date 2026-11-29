@@ -179,7 +179,7 @@ public class SessionEvent {                               // append-only audit l
 }
 ```
 
-Event types (strings, keep exactly these so stats work): `session_started`, `step_started`, `step_done`, `language_switched`, `stt_heard`, `stt_misheard`, `silence_timeout`, `tap_fallback`, `stop_said`, `repeat_pressed`, `qr_scanned`, `sample_used`, `ocr_done`, `ocr_failed`, `address_corrected`, `address_unverified`, `payment_upi`, `payment_cash`, `payment_later`, `slip_printed`, `session_resumed`, `session_cancelled`, `operator_reset` (an operator had to reset the kiosk; counts against "without help"), `camera_unavailable` (no camera / permission denied; detail `{reason}`).
+Event types (strings, keep exactly these so stats work): `session_started`, `step_started`, `step_done`, `language_switched`, `stt_heard`, `stt_misheard`, `silence_timeout`, `tap_fallback`, `stop_said`, `repeat_pressed`, `qr_scanned`, `sample_used`, `ocr_done`, `ocr_failed`, `address_corrected`, `address_unverified`, `payment_upi`, `payment_cash`, `payment_later`, `slip_printed`, `session_resumed`, `session_cancelled`, `operator_reset` (an operator had to reset the kiosk; counts against "without help"), `camera_unavailable` (no camera / permission denied; detail `{reason}`), `saved_for_later` (detail `{step}`; a saved slip does **not** log `slip_printed`, so it is not counted as completed).
 
 ---
 
@@ -202,6 +202,7 @@ Use `record` DTOs in `Contracts/Dtos.cs`, `MapGroup` per area, `Results.Problem`
 | POST | `/sessions/{id}/payment` | `{method:"upi"\|"cash"\|"later", amount}` | `SessionView` | `later` → `PaymentPending` |
 | POST | `/sessions/{id}/submit` | – | `SlipView {requestNo, status, statusText, expectedDays:"7–10", nextStep, createdAt}` | Final status: Submitted / Unverified / PaymentPending |
 | POST | `/sessions/{id}/events` | `{step, eventType, detail?}` | 204 | Client-side events (misheard, tap fallback, stop…) |
+| PATCH | `/sessions/{id}/step` | `{step}` (otp/document/confirm/payment) | `SessionView` | Save for later (FR-14): remembers the step, logs `saved_for_later`; identity must be done |
 | GET | `/stats` | header `X-Operator-Pin`, optional `?from=&to=` | `StatsView` (below) | Aggregates SessionEvent + Session |
 | POST | `/speech/stt` | multipart `audio`, `languageHint?` | `{text, language, confidence}` | Live only, else 503 |
 | POST | `/speech/tts` | `{text, language}` | `audio/wav` | Live only, else 503 |
@@ -282,7 +283,8 @@ interface KioskState {
 - Transitions are methods (`start()`, `hear(text)`, `identityScanned(payload)`, `otpSaid(digits)`, `documentRead(text, type)`, `keepAddress()`, `correctAddress(text)`, `pay(method)`, `cashInserted(n)`, `submit()`, `resume(requestNo)`, `stop()`, `continue()`, `reset()`).
 - Each transition: update state → call the API → log events → `conversation.say(promptKey)`.
 - Progress mapping: greet=1, aadhaar/identity=2, doc/confirm=3, payment/cash/upi=4, slip=5.
-- **Inactivity reset**: no input for 90 s on any step → save session, show slip if one exists, return to idle.
+- **Inactivity reset**: no voice/touch for 90 s inside a session → "क्या आप अभी यहाँ हैं?" (any touch or answer continues); 15 s more → `session_cancelled {reason:"timeout"}` → idle. Not on idle, not on the slip (its own 30 s reset).
+- **Save for later (FR-14)**: after identity (doc, confirm, payment), "baad mein" (doc/confirm; on payment it means pay later) or "बाद में पूरा करूँगा" in the Stop overlay → `PATCH /step` → "अधूरा" slip with the request QR → idle. Resuming that slip continues at the saved step (confirm resumes at doc: the photo is never stored).
 
 ### 7.5 Providers (Strategy + Factory) — web side
 
@@ -361,8 +363,10 @@ UI details: see UI-SPEC.md (overrides this section).
 
 ### 7.10 Operator pages
 
-- PIN screen → stores the PIN in memory only (signal), sends it as `X-Operator-Pin`.
-- **Config**: state dropdown (Gujarat, Maharashtra, Other) → default language; save via `PUT /api/kiosk`.
+- Hidden entry: press and hold the header logo 3 s → `/operator` (no visible link). Opening it pauses the kiosk (silent, camera off); "Back to kiosk" resumes the current step and forgets the PIN.
+- PIN screen → stores the PIN in memory only (signal), sends it as `X-Operator-Pin`; checked by calling `/stats` (401 = wrong).
+- "Reset current kiosk session" logs `operator_reset` + `session_cancelled` and returns the kiosk to idle.
+- **Config**: state dropdown (Gujarat, Maharashtra, Other) → default language (gu / mr / hi, editable); save via `PUT /api/kiosk`. The kiosk loads `GET /api/kiosk` at startup (fallback `gu-IN`) and uses it on idle and after Start over.
 - **Insights**: cards for total sessions, % without help, average time to slip, unverified, payment pending; a simple bar per step for average seconds; counts for tap fallbacks, misheard, stop; language split. Plain HTML/SVG bars — no chart library needed.
 
 ---

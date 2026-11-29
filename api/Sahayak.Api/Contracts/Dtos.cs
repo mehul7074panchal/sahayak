@@ -11,6 +11,7 @@ public record OtpRequest(string? Otp);
 public record AddressRequest(DocType? DocType, string? OcrAddress, string? SpokenCorrection);
 public record PaymentRequest(PaymentMethod? Method, int Amount);
 public record ClientEventRequest(Step? Step, string? EventType, JsonElement? Detail);
+public record SaveStepRequest(Step? Step);
 public record KioskUpdateRequest(string? State, string? DefaultLanguage);
 public record TtsRequest(string? Text, string? Language);
 

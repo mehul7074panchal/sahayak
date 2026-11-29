@@ -4,12 +4,13 @@ import { translate, type Params } from '../i18n';
 import { CaptionsService } from './captions.service';
 import { EventsService } from './events.service';
 import { KioskStore } from './kiosk.store';
-import { isStop } from './nlu/nlu';
+import { isLater, isStop } from './nlu/nlu';
 import { SPEECH_PROVIDER, SpeechError, isHeard } from './speech/speech-provider';
 
 /** Result of one ask(): the interpreted answer, a switch to touch, a stop word, or cancelled. */
 export type AskOutcome<T> =
   | { kind: 'ok'; value: T; text: string }
+  | { kind: 'later' }
   | { kind: 'silence' }
   | { kind: 'tap' }
   | { kind: 'stop' }
@@ -35,6 +36,10 @@ export class ConversationService {
 
   /** Called when a stop word is heard on any step (set by the facade). */
   onStopWord: () => void = () => undefined;
+  /** "Later" words (FR-14). Returns true when the facade saved the session for later. */
+  onLaterWord: () => boolean = () => false;
+  /** Any recognised speech (inactivity timer). */
+  onHeard: () => void = () => undefined;
 
   /** Engine state, for the avatar. */
   readonly voice = this.speech.state;
@@ -48,7 +53,11 @@ export class ConversationService {
 
   /** Caption + speak a prompt in the current language. Resolves when spoken. */
   async say(key: PromptKey, params?: Params): Promise<void> {
+    const turn = this.turn;
     await this.captions.holdUserLine();   // let the citizen read what was heard first
+    // Cancelled meanwhile (a tap moved the flow on, Stop, step change): stay silent. Otherwise an old
+    // prompt would speak over the next screen and cancel its listening.
+    if (turn !== this.turn) return;
     const lang = this.store.lang();
     const text = translate(lang, key, params);
     this.captions.show('sahayak', text, Math.max(4000, 1500 + text.length * 80));
@@ -107,12 +116,14 @@ export class ConversationService {
       }
 
       this.captions.show('user', r.text);
+      this.onHeard();
       const heard = [r.text, ...r.alternatives];
       if (heard.some(isStop)) {
         this.events.log('stop_said', { via: 'voice' });
         this.onStopWord();
         return { kind: 'stop' };
       }
+      if (heard.some(isLater) && this.onLaterWord()) return { kind: 'later' };
       const confidence = Math.round(r.confidence * 100) / 100;
       this.events.log('stt_heard', opts.private ? { confidence } : { text: r.text, confidence });
 

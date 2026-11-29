@@ -26,6 +26,7 @@ public static partial class SessionEndpoints
         sessions.MapPost("/{id:guid}/payment", Payment);
         sessions.MapPost("/{id:guid}/submit", Submit);
         sessions.MapPost("/{id:guid}/events", ClientEvent);
+        sessions.MapPatch("/{id:guid}/step", SaveStep);
     }
 
     private static async Task<IResult> Create(CreateSessionRequest? req, AppDb db, RequestNumberGenerator numbers, EventLog log, CancellationToken ct)
@@ -242,6 +243,25 @@ public static partial class SessionEndpoints
     /// Updates the UpdatedAt timestamp of the session to the current UTC time. This is used to indicate that the session has been modified.
     /// </summary>
     /// <param name="s">The session to update.</param>
+    /// <summary>
+    /// Save for later (FR-14): remember the step the citizen stopped at, so the slip can resume there.
+    /// Only steps after identity can be saved; the session stays InProgress.
+    /// </summary>
+    private static async Task<IResult> SaveStep(Guid id, SaveStepRequest req, AppDb db, EventLog log, CancellationToken ct)
+    {
+        if (await db.Sessions.FindAsync([id], ct) is not { } s) return NotFound();
+        if (s.Status != SessionStatus.InProgress) return Closed();
+        if (s.AadhaarMasked is null) return OutOfOrder("Identity must be done before saving for later");
+        if (req.Step is not (Step.Otp or Step.Document or Step.Confirm or Step.Payment) || req.Step is not { } step)
+            return Results.Problem(statusCode: 422, title: "step must be otp, document, confirm or payment");
+
+        s.Step = step;
+        Touch(s);
+        log.Add(s.Id, step, EventTypes.SavedForLater, new { step = step.ToString() });
+        await db.SaveChangesAsync(ct);
+        return Results.Ok(SessionView.From(s));
+    }
+
     private static void Touch(Session s) => s.UpdatedAt = DateTime.UtcNow;
     private static IResult NotFound() => Results.Problem(statusCode: 404, title: "Session not found");
     private static IResult Closed() => Results.Problem(statusCode: 409, title: "Session is closed for this action");

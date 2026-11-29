@@ -21,10 +21,12 @@ import { Icon } from '../shared/icon';
         <span class="text-[24px] font-bold">{{ facade.t('payment.cash') }}</span>
       </button>
     </div>
-    <button type="button" (click)="facade.choosePayment('later')" data-testid="pay-later" [disabled]="facade.paymentBusy()"
-            class="h-[52px] self-center rounded-xl border-2 border-navy bg-transparent px-6 text-[18px] font-semibold text-navy">
-      {{ facade.t('payment.later') }}
-    </button>
+    @if (!facade.state().pending) {   <!-- resumed pay-later request: paying now is the only option -->
+      <button type="button" (click)="facade.choosePayment('later')" data-testid="pay-later" [disabled]="facade.paymentBusy()"
+              class="h-[52px] self-center rounded-xl border-2 border-navy bg-transparent px-6 text-[18px] font-semibold text-navy">
+        {{ facade.t('payment.later') }}
+      </button>
+    }
   `,
 })
 export class PaymentStep {

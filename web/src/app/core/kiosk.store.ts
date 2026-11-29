@@ -1,6 +1,6 @@
 import { Injectable, computed, signal } from '@angular/core';
 import type { PromptKey } from '../i18n/prompts.en';
-import { AddressView, DocType, IdentityView, Lang, PaymentMethod, SessionView, SlipView } from './api.types';
+import { AddressView, DocType, IdentityView, Lang, PaymentMethod, SessionStatusView, SessionView, SlipView } from './api.types';
 import { StepId, progressOf } from './steps';
 
 export const DEFAULT_LANG: Lang = 'gu-IN';
@@ -50,6 +50,8 @@ function fresh(lang: Lang = DEFAULT_LANG): KioskState {
  */
 @Injectable({ providedIn: 'root' })
 export class KioskStore {
+  /** Kiosk default language (operator config); idle and Start over use it. */
+  private defaultLang: Lang = DEFAULT_LANG;
   private readonly _state = signal<KioskState>(fresh());
   readonly state = this._state.asReadonly();
 
@@ -60,7 +62,8 @@ export class KioskStore {
   readonly voice = this._voice.asReadonly();
 
   /** Header chip index: 0–4 current chip, 5 = all done, null = no header (idle, resume). */
-  readonly progressIndex = computed(() => progressOf(this.step()));
+  readonly progressIndex = computed(() =>
+    this.step() === 'slip' && this._state().slip?.status === 'inProgress' ? null : progressOf(this.step()));   // saved-for-later slip: no chips
 
   readonly isListening = computed(() => this.voice() === 'listening' && !this.stopped());
 
@@ -78,7 +81,7 @@ export class KioskStore {
       case 'cash': return s.cashIn >= 50 ? 'cash.received' : 'cash.insert';
       case 'upi': return s.upiPaid ? 'upi.received' : 'upi.scan';
       case 'submitting': return 'submitting.working';
-      case 'slip': return s.pending ? 'slip.pending' : 'slip.done';
+      case 'slip': return s.slip?.status === 'inProgress' ? 'slip.saved' : s.pending ? 'slip.pending' : 'slip.done';
       case 'resume': return s.resumed ? 'resume.status' : 'resume.show';
     }
   });
@@ -124,13 +127,35 @@ export class KioskStore {
   }
   openResume() { this.go('resume'); }
   resume(_requestNo: string) { this.patch({ resumed: true }); }
+  /** Saved for later: show the "अधूरा" slip for this session. */
+  savedForLater(session: SessionView) {
+    this.patch({ session, slip: { requestNo: session.requestNo, status: 'inProgress', statusText: '', expectedDays: '7–10', nextStep: '', createdAt: session.createdAt } });
+    this.go('slip');
+  }
+  /** Resume from a slip: rebuild what the screens need from the server's view (masked data only). */
+  hydrate(view: SessionStatusView) {
+    const { statusText: _t, expectedDays: _d, ...session } = view;
+    const past = (s: string) => ['document', 'confirm', 'payment', 'slip', 'done'].includes(s);
+    this.patch({
+      session, lang: view.language, resumed: true,
+      scanned: !!view.aadhaarMasked, finger: past(view.step), otp: '',
+      picked: view.docType ?? undefined, pending: view.status === 'paymentPending',
+      unverified: view.status === 'unverified', changed: false, slip: undefined,
+      cashIn: 0, upiPaid: false, failures: 0,
+    });
+  }
+  /** Operator changed the default language: use it now if the kiosk is idle. */
+  setDefaultLanguage(lang: Lang) {
+    this.defaultLang = lang;
+    if (this.step() === 'idle') this.patch({ lang });
+  }
 
   /** Stop key / stop word: pause and show the overlay. */
   stop() { this.patch({ stopped: true }); }
   /** "Continue" on the overlay. */
   continue() { this.patch({ stopped: false }); }
   /** "Start over" / done: back to idle in the kiosk's default language. */
-  reset() { this._state.set(fresh()); this._voice.set('idle'); }
+  reset() { this._state.set(fresh(this.defaultLang)); this._voice.set('idle'); }
 
   /** Speech engine state (M3: set by the SpeechProvider via the facade). */
   setVoice(v: VoiceState) { this._voice.set(v); }

@@ -15,6 +15,10 @@ import { KioskFacade } from '../core/kiosk.facade';
         <button type="button" (click)="facade.restart()" data-testid="restart"
                 class="h-[68px] rounded-xl border-2 border-navy bg-white text-[20px] font-bold text-navy">{{ facade.t('stop.restart') }}</button>
       </div>
+      @if (facade.canSaveForLater()) {
+        <button type="button" (click)="facade.saveForLater()" data-testid="save-later"
+                class="h-12 rounded-xl border-0 bg-transparent px-4 text-[17px] font-bold text-ink-muted underline">{{ facade.t('stop.later') }}</button>
+      }
     </div>
   `,
 })

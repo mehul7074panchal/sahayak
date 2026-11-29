@@ -13,7 +13,10 @@ const CHIPS: PromptKey[] = ['progress.task', 'progress.identity', 'progress.docu
   host: { class: 'flex h-[92px] shrink-0 items-center justify-between bg-navy px-7 text-white' },
   template: `
     <div class="flex w-[230px] items-center gap-3">
-      <div class="flex h-10 w-10 items-center justify-center rounded-[10px] bg-accent">
+      <!-- Hidden operator entry: press and hold the logo for 3 s. -->
+      <div class="flex h-10 w-10 items-center justify-center rounded-[10px] bg-accent" data-testid="logo"
+           (pointerdown)="facade.logoPress(true)" (pointerup)="facade.logoPress(false)"
+           (pointerleave)="facade.logoPress(false)" (pointercancel)="facade.logoPress(false)" (contextmenu)="$event.preventDefault()">
         <app-icon name="mic" [size]="22" [stroke]="2.2" color="var(--navy)" />
       </div>
       <div>

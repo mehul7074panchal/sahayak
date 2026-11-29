@@ -1,4 +1,5 @@
 import { Injectable, computed, effect, inject, untracked } from '@angular/core';
+import { Router } from '@angular/router';
 import { translate, type Params, type PromptKey } from '../i18n';
 import { ApiService } from './api.service';
 import { CameraService } from './camera/camera.service';
@@ -9,6 +10,9 @@ import { EventsService } from './events.service';
 import { DOC_LABEL, DocumentFlow } from './flows/document.flow';
 import { DEMO_NOTES, PaymentFlow } from './flows/payment.flow';
 import { SlipFlow } from './flows/slip.flow';
+import { InactivityFlow } from './flows/inactivity.flow';
+import { ResumeFlow } from './flows/resume.flow';
+import { KioskConfig } from './kiosk-config';
 import { IdentityFlow } from './flows/identity.flow';
 import { AvatarState, KioskState, KioskStore, VoiceState } from './kiosk.store';
 import { Intent, detectIntent, detectLanguageName, guessLanguage } from './nlu/nlu';
@@ -41,6 +45,14 @@ export class KioskFacade {
   private readonly document = inject(DocumentFlow);
   private readonly payment = inject(PaymentFlow);
   private readonly slip = inject(SlipFlow);
+  private readonly resume = inject(ResumeFlow);
+  private readonly inactivity = inject(InactivityFlow);
+  private readonly config = inject(KioskConfig);
+  private readonly router = inject(Router);
+
+  /** True while the operator pages are open: the kiosk is silent and the camera off. */
+  private paused = false;
+  private logoTimer?: ReturnType<typeof setTimeout>;
 
   /** The full "machine" greeting is said once per session; later re-asks use the short form. */
   private greeted = false;
@@ -88,6 +100,12 @@ export class KioskFacade {
   readonly submitError = this.slip.submitError;
   readonly slipQr = this.slip.slipQr;
 
+  // Resume, save for later, inactivity
+  readonly resumePhase = this.resume.phase;
+  readonly resumed = this.resume.found;
+  readonly canSaveForLater = computed(() => this.resume.canSave());
+  readonly stillThereAsking = this.inactivity.asking;
+
   /** Name of the chosen document in the current language ("बिजली बिल"). */
   readonly docName = computed(() => this.t(DOC_LABEL[this.store.state().picked ?? 'electricityBill']));
 
@@ -97,6 +115,22 @@ export class KioskFacade {
   constructor() {
     // A stop word on any step pauses everything, same as the Stop key.
     this.conversation.onStopWord = () => this.stop('voice');
+    // "baad mein" after identity saves the request for later (on the payment screen it means "pay later").
+    this.conversation.onLaterWord = () => {
+      if (this.store.step() === 'payment' || !this.resume.canSave()) return false;
+      void this.saveForLater();
+      return true;
+    };
+    // Inactivity: any recognised speech, touch or key counts as "still here".
+    this.conversation.onHeard = () => this.inactivity.activity();
+    document.addEventListener('pointerdown', () => this.inactivity.activity(), { capture: true });
+    document.addEventListener('keydown', () => this.inactivity.activity(), { capture: true });
+    this.inactivity.start(() => this.enterStep(this.store.step()), () => this.resetToIdle());
+    // Kiosk default language (operator config).
+    effect(() => {
+      const lang = this.config.defaultLanguage();
+      untracked(() => this.store.setDefaultLanguage(lang));
+    });
     // The avatar follows the real speech engine (UI-SPEC §4).
     effect(() => {
       const v = this.conversation.voice();
@@ -186,11 +220,7 @@ export class KioskFacade {
 
   /** Stop key or stop word: pause everything and show the overlay. */
   stop(via: 'key' | 'voice' = 'key'): void {
-    this.conversation.abort();
-    this.identity.leave();   // camera off, timers cleared
-    this.document.leave(this.store.step());
-    this.payment.leave();
-    this.slip.leave();
+    this.leaveAll(this.store.step());   // camera off, timers cleared
     this.camera.stop();
     this.store.stop();
     if (via === 'key') {
@@ -207,13 +237,72 @@ export class KioskFacade {
 
   /** "Start over": cancel this session and go back to idle. */
   restart(): void {
+    if (this.store.step() !== 'idle') this.events.log('session_cancelled');
+    this.resetToIdle();
+  }
+
+  /** "बाद में पूरा करूँगा" (stop overlay) or "baad mein" said after identity (FR-14). */
+  async saveForLater(): Promise<void> {
+    this.leaveAll(this.store.step());
+    this.camera.stop();
+    await this.resume.saveForLater();
+  }
+
+  // ---- Resume ----
+  useSampleSlip() { void this.resume.useSample(); }
+  retryResume() { this.resume.retry(); }
+  /** "ठीक है" on the status screen: nothing to continue, back to idle. */
+  resumeDone() { this.resetToIdle(); }
+  /** Cancelled request: start a new task. */
+  async resumeNewTask() { this.resetToIdle(); await this.start(); }
+  /** "हाँ, जारी रखें" on the are-you-there question. */
+  stillHere() { this.inactivity.activity(); }
+
+  // ---- Operator ----
+  /** Press and hold the header logo for 3 s → operator pages (no visible link for citizens). */
+  logoPress(down: boolean): void {
+    clearTimeout(this.logoTimer);
+    if (down) this.logoTimer = setTimeout(() => void this.router.navigateByUrl('/operator'), 3000);
+  }
+
+  /** Operator pages opened: silence the kiosk and release the camera. */
+  pauseForOperator(): void {
+    this.paused = true;
+    this.leaveAll(this.store.step());
+    this.camera.stop();
+    this.inactivity.pause(true);
+  }
+
+  /** The kiosk screen is back: continue the current step. */
+  attachShell(): void {
+    if (!this.paused) return;
+    this.paused = false;
+    this.inactivity.pause(false);
+    this.enterStep(this.store.step());
+  }
+
+  /** Operator "Reset current kiosk session". */
+  operatorReset(): void {
+    if (this.store.step() !== 'idle') {
+      this.events.log('operator_reset');
+      this.events.log('session_cancelled', { reason: 'operator' });
+    }
+    this.resetToIdle();
+  }
+
+  private leaveAll(next: StepId): void {
     this.conversation.abort();
     this.identity.leave();
-    this.document.leave('idle');
+    this.document.leave(next);
     this.payment.leave();
     this.slip.leave();
+    this.resume.leave();
+  }
+
+  private resetToIdle(): void {
+    this.leaveAll('idle');
+    this.camera.stop();
     this.slip.reset();
-    if (this.store.step() !== 'idle') this.events.log('session_cancelled');
     this.greeted = false;
     this.store.reset();
   }
@@ -236,11 +325,8 @@ export class KioskFacade {
   // ---- Flow ----
 
   private enterStep(step: StepId): void {
-    this.conversation.abort();
-    this.identity.leave();   // release the previous step's camera / timers
-    this.document.leave(step);
-    this.payment.leave();
-    this.slip.leave();
+    if (this.paused) return;
+    this.leaveAll(step);   // release the previous step's camera / timers
     switch (step) {
       case 'idle':
         this.conversation.show('idle.title');   // caption only: no speech before the first touch
@@ -276,9 +362,9 @@ export class KioskFacade {
       case 'slip':
         void this.slip.enterSlip();
         return;
-      default:
-        // Steps without voice input yet (resume, M7): say the prompt.
-        void this.conversation.say(this.store.promptKey());
+      case 'resume':
+        void this.resume.enterResume();
+        return;
     }
   }
 

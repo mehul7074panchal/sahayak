@@ -19,5 +19,6 @@ describe('i18n', () => {
   it('fills params and falls back to Hindi for Marathi', () => {
     expect(translate('hi-IN', 'progress.count', { done: 2, left: 3 })).toBe('2 पूरे · 3 बाकी');
     expect(translate('mr-IN', 'keys.stop')).toBe(hi['keys.stop']);
+    expect(translate('mr-IN', 'lang.name')).toBe('मराठी');
   });
 });

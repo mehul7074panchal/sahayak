@@ -5,8 +5,9 @@ import { hi } from './prompts.hi';
 
 export type { PromptKey } from './prompts.en';
 
-/** Marathi screens arrive later (best effort); until then Marathi falls back to Hindi (same script). */
-const TABLES: Record<Lang, Prompts> = { 'gu-IN': gu, 'hi-IN': hi, 'en-IN': en, 'mr-IN': hi };
+/** Marathi screens arrive later (best effort); until then Marathi uses the Hindi text (same script), named मराठी. */
+const mr: Prompts = { ...hi, 'lang.name': 'मराठी' };
+const TABLES: Record<Lang, Prompts> = { 'gu-IN': gu, 'hi-IN': hi, 'en-IN': en, 'mr-IN': mr };
 
 export type Params = Record<string, string | number>;
 

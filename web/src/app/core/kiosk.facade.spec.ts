@@ -184,6 +184,20 @@ describe('KioskFacade (greet flow)', () => {
     expect(facade.helperVisible()).toBe(false);
   });
 
+  it('a prompt cancelled during the "read your line" pause is never spoken', async () => {
+    const captions = TestBed.inject(CaptionsService);
+    let release!: () => void;
+    vi.mocked(captions.holdUserLine).mockImplementationOnce(() => new Promise<void>(r => (release = r)));
+    await facade.start();
+    await settle();
+    const before = speech.spoken.length;
+    facade.repeat();            // starts a new prompt, which waits in holdUserLine
+    facade.restart();           // the flow moves on before the pause ends
+    release();
+    await settle();
+    expect(speech.spoken.slice(before)).toEqual([]);
+  });
+
   it('the avatar follows the speech engine', async () => {
     speech.state.set('speaking');
     await settle();

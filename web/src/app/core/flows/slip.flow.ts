@@ -121,7 +121,8 @@ export class SlipFlow {
       this.printedFor = slip.requestNo;
       this.timers.push(setTimeout(() => {
         if (run !== this.run) return;
-        this.events.log('slip_printed', { status: slip.status });
+        // A saved-for-later slip is not a finished request: the server already logged saved_for_later.
+        if (slip.status !== 'inProgress') this.events.log('slip_printed', { status: slip.status });
         window.print();   // print-only 80 mm layout (shell/print-slip.ts)
       }, PRINT_AFTER_MS));
     }

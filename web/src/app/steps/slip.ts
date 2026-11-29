@@ -1,6 +1,12 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { KioskFacade } from '../core/kiosk.facade';
+import { SessionStatus } from '../core/api.types';
 import { PromptKey } from '../i18n';
+
+/** Slip wording per request status ('inProgress' = saved for later: "अधूरा"). */
+export const SLIP_KIND: Record<SessionStatus, 'submitted' | 'unverified' | 'pending' | 'saved'> = {
+  submitted: 'submitted', unverified: 'unverified', paymentPending: 'pending', inProgress: 'saved', cancelled: 'saved',
+};
 
 /** Slip on screen: dashed receipt (QR, request no., task, status, time, next step) + "हो गया". */
 @Component({
@@ -34,9 +40,8 @@ import { PromptKey } from '../i18n';
 export class SlipStep {
   protected readonly facade = inject(KioskFacade);
   private readonly status = computed(() => this.facade.state().slip?.status);
-  protected readonly warn = computed(() => this.status() === 'unverified' || this.status() === 'paymentPending');
-  protected readonly statusKey = computed<PromptKey>(() =>
-    this.status() === 'paymentPending' ? 'slip.st.pending' : this.status() === 'unverified' ? 'slip.st.unverified' : 'slip.st.submitted');
-  protected readonly nextKey = computed<PromptKey>(() =>
-    this.status() === 'paymentPending' ? 'slip.next.pending' : this.status() === 'unverified' ? 'slip.next.unverified' : 'slip.next.submitted');
+  protected readonly warn = computed(() => this.status() !== 'submitted');
+  private readonly kind = computed(() => SLIP_KIND[this.status() ?? 'submitted']);
+  protected readonly statusKey = computed(() => `slip.st.${this.kind()}` as PromptKey);
+  protected readonly nextKey = computed(() => `slip.next.${this.kind()}` as PromptKey);
 }
