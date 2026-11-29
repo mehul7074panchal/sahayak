@@ -353,6 +353,7 @@ UI details: see UI-SPEC.md (overrides this section).
 - UX rules from the design doc: one thing per screen, max 4 choices, tiles ≥ 190 px or bars ≥ 72 px high, text 22 px+ (prompt 34 px), no menus, voice + picture + short text, only confirmation = address (auto-continue 5 s).
 - Icons: inline stroke SVG components; no emoji.
 - Slip printing: a print-only `slip` layout (`@media print`) with QR (from `qrcode`, encodes the `requestNo`), then `window.print()`. Also show the slip on screen.
+  Implemented as `shell/print-slip.ts` for an 80 mm thermal roll (`@page { size: 80mm 160mm }`, black on white, QR 40 mm, request number 20 pt, each line in the session language + English, marked "Sample — not an official receipt"). `window.print()` runs once per request, then `slip_printed` is logged. The mock UPI QR encodes the plain text `SAHAYAK-DEMO-UPI-NOT-A-REAL-PAYMENT ₹50` — never a `upi://` link.
 
 ### 7.9 Events from the client
 

@@ -1,12 +1,14 @@
 import { Injectable, computed, signal } from '@angular/core';
 import type { PromptKey } from '../i18n/prompts.en';
-import { AddressView, DocType, IdentityView, Lang, PaymentMethod, SessionView } from './api.types';
+import { AddressView, DocType, IdentityView, Lang, PaymentMethod, SessionView, SlipView } from './api.types';
 import { StepId, progressOf } from './steps';
 
 export const DEFAULT_LANG: Lang = 'gu-IN';
 
 /** What the speech engine is doing. Drives the avatar (UI-SPEC §4). M3 feeds it from the SpeechProvider. */
 export type VoiceState = 'idle' | 'speaking' | 'listening';
+/** Avatar look: the voice state, or 'happy' on the done screen. */
+export type AvatarState = VoiceState | 'happy';
 
 export interface KioskState {
   step: StepId;
@@ -23,6 +25,8 @@ export interface KioskState {
   cashIn: number;
   upiPaid: boolean;
   pending: boolean;
+  /** Result of POST /submit (shown on the slip). */
+  slip?: SlipView;
   resumed: boolean;
   stopped: boolean;
   tapMode: boolean;
@@ -105,12 +109,19 @@ export class KioskStore {
       changed: !r.verified, unverified: !r.verified,
     });
   }
+  /** Payment choice: cash and UPI open their screens; later is handled by the payment flow. */
   pay(method: PaymentMethod) {
-    if (method === 'later') this.go('slip', { pending: true });
-    else this.go(method);
+    if (method !== 'later') this.go(method);
   }
   cashInserted(amount: number) { this.patch({ cashIn: this._state().cashIn + amount }); }
+  upiReceived() { this.patch({ upiPaid: true }); }
+  /** Payment saved on the server. */
+  paid(session: SessionView) { this.patch({ session, pending: session.status === 'paymentPending' }); }
   submit() { this.go('submitting'); }
+  /** POST /submit result; pay-later goes straight to the slip. */
+  submitted(slip: SlipView) {
+    this.patch({ slip, pending: slip.status === 'paymentPending', unverified: slip.status === 'unverified' });
+  }
   openResume() { this.go('resume'); }
   resume(_requestNo: string) { this.patch({ resumed: true }); }
 

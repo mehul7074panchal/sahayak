@@ -2,13 +2,15 @@ import { Injectable, computed, effect, inject, untracked } from '@angular/core';
 import { translate, type Params, type PromptKey } from '../i18n';
 import { ApiService } from './api.service';
 import { CameraService } from './camera/camera.service';
-import { DocType, Lang } from './api.types';
+import { DocType, Lang, PaymentMethod } from './api.types';
 import { CaptionsService, Speaker } from './captions.service';
 import { ConversationService } from './conversation.service';
 import { EventsService } from './events.service';
 import { DOC_LABEL, DocumentFlow } from './flows/document.flow';
+import { DEMO_NOTES, PaymentFlow } from './flows/payment.flow';
+import { SlipFlow } from './flows/slip.flow';
 import { IdentityFlow } from './flows/identity.flow';
-import { KioskState, KioskStore, VoiceState } from './kiosk.store';
+import { AvatarState, KioskState, KioskStore, VoiceState } from './kiosk.store';
 import { Intent, detectIntent, detectLanguageName, guessLanguage } from './nlu/nlu';
 import { DevSpeechProvider } from './speech/dev-speech.provider';
 import { SPEECH_PROVIDER } from './speech/speech-provider';
@@ -37,6 +39,8 @@ export class KioskFacade {
   private readonly identity = inject(IdentityFlow);
   private readonly camera = inject(CameraService);
   private readonly document = inject(DocumentFlow);
+  private readonly payment = inject(PaymentFlow);
+  private readonly slip = inject(SlipFlow);
 
   /** The full "machine" greeting is said once per session; later re-asks use the short form. */
   private greeted = false;
@@ -54,8 +58,12 @@ export class KioskFacade {
   readonly showHelperLine = this.settings.showHelperLine;
   readonly isDevSpeech = this.speech instanceof DevSpeechProvider;
 
-  /** Avatar never looks busy behind the stop overlay. */
-  readonly avatarState = computed<VoiceState>(() => (this.store.stopped() ? 'idle' : this.store.voice()));
+  /** Avatar never looks busy behind the stop overlay; happy (when not talking) after the done screen. */
+  readonly avatarState = computed<AvatarState>(() => {
+    if (this.store.stopped()) return 'idle';
+    const voice = this.store.voice();
+    return this.slip.celebrating() && voice !== 'speaking' ? 'happy' : voice;
+  });
 
   /** Helper line: on by flag, hidden when the kiosk already speaks English. */
   readonly helperVisible = computed(() => this.settings.showHelperLine() && this.store.lang() !== 'en-IN');
@@ -71,6 +79,15 @@ export class KioskFacade {
   readonly docHint = this.document.docHint;
   readonly ocrProgress = this.document.ocrProgress;
   readonly confirmPhase = this.document.confirmPhase;
+  // Payment, done screen, slip
+  readonly upiQr = this.payment.upiQr;
+  readonly cashChange = this.payment.change;
+  readonly paymentBusy = this.payment.busy;
+  readonly demoNotes = DEMO_NOTES;
+  readonly submitTicks = this.slip.ticks;
+  readonly submitError = this.slip.submitError;
+  readonly slipQr = this.slip.slipQr;
+
   /** Name of the chosen document in the current language ("बिजली बिल"). */
   readonly docName = computed(() => this.t(DOC_LABEL[this.store.state().picked ?? 'electricityBill']));
 
@@ -147,6 +164,11 @@ export class KioskFacade {
   keepAddress() { this.document.keep(); }
   changeAddress() { this.document.change(); }
   continueUnverified() { this.document.continueUnverified(); }
+  choosePayment(method: PaymentMethod) { void this.payment.choose(method); }
+  insertNote(amount: number) { this.payment.insertNote(amount); }
+  retrySubmit() { this.slip.retry(); }
+  /** "हो गया" on the slip. */
+  finishSlip() { this.slip.finish(); }
 
   openResume() { this.store.openResume(); }
 
@@ -167,6 +189,8 @@ export class KioskFacade {
     this.conversation.abort();
     this.identity.leave();   // camera off, timers cleared
     this.document.leave(this.store.step());
+    this.payment.leave();
+    this.slip.leave();
     this.camera.stop();
     this.store.stop();
     if (via === 'key') {
@@ -186,6 +210,9 @@ export class KioskFacade {
     this.conversation.abort();
     this.identity.leave();
     this.document.leave('idle');
+    this.payment.leave();
+    this.slip.leave();
+    this.slip.reset();
     if (this.store.step() !== 'idle') this.events.log('session_cancelled');
     this.greeted = false;
     this.store.reset();
@@ -212,6 +239,8 @@ export class KioskFacade {
     this.conversation.abort();
     this.identity.leave();   // release the previous step's camera / timers
     this.document.leave(step);
+    this.payment.leave();
+    this.slip.leave();
     switch (step) {
       case 'idle':
         this.conversation.show('idle.title');   // caption only: no speech before the first touch
@@ -232,8 +261,23 @@ export class KioskFacade {
       case 'confirm':
         void this.document.enterConfirm();
         return;
+      case 'payment':
+        this.payment.enterPayment();
+        return;
+      case 'cash':
+        this.payment.enterCash();
+        return;
+      case 'upi':
+        void this.payment.enterUpi();
+        return;
+      case 'submitting':
+        void this.slip.enterSubmitting();
+        return;
+      case 'slip':
+        void this.slip.enterSlip();
+        return;
       default:
-        // Steps without voice input yet (M6+): say the prompt.
+        // Steps without voice input yet (resume, M7): say the prompt.
         void this.conversation.say(this.store.promptKey());
     }
   }

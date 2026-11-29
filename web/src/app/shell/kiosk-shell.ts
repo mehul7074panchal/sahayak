@@ -20,6 +20,7 @@ import { BottomKeys } from './bottom-keys';
 import { CaptionStrip } from './caption-strip';
 import { DevPanel } from './dev-panel';
 import { HeaderProgress } from './header-progress';
+import { PrintSlip } from './print-slip';
 import { PromptBand } from './prompt-band';
 import { Stage } from './stage';
 import { StopOverlay } from './stop-overlay';
@@ -29,7 +30,7 @@ import { StopOverlay } from './stop-overlay';
   selector: 'app-kiosk-shell',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    Stage, HeaderProgress, Avatar, PromptBand, CaptionStrip, BottomKeys, StopOverlay, DevPanel,
+    Stage, HeaderProgress, Avatar, PromptBand, CaptionStrip, BottomKeys, StopOverlay, DevPanel, PrintSlip,
     IdleStep, GreetStep, AadhaarStep, IdentityStep, DocumentStep, ConfirmStep,
     PaymentStep, CashStep, UpiStep, SubmittingStep, SlipStep, ResumeStep,
   ],
@@ -73,6 +74,7 @@ import { StopOverlay } from './stop-overlay';
       </div>
     </app-stage>
 
+    <app-print-slip />
     @if (dev()) { <app-dev-panel /> }
   `,
 })

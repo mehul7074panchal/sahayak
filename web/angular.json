@@ -58,6 +58,7 @@
             ],
             "allowedCommonJsDependencies": [
               "jsqr",
+              "qrcode",
               "tesseract.js"
             ]
           },

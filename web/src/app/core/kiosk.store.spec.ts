@@ -47,9 +47,9 @@ describe('KioskStore', () => {
     expect(store.promptKey()).toBe('greet.ok');
   });
 
-  it('pay later goes to a pending slip', () => {
-    store.pay('later');
-    expect(store.step()).toBe('slip');
+  it('a payment-pending submit shows the pending slip prompt', () => {
+    store.submitted({ requestNo: 'SHY-1', status: 'paymentPending', statusText: '', expectedDays: '7–10', nextStep: '', createdAt: '' });
+    store.goTo('slip');
     expect(store.promptKey()).toBe('slip.pending');
   });
 

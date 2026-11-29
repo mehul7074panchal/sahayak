@@ -1,12 +1,12 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { KioskFacade } from '../core/kiosk.facade';
-import { VoiceState } from '../core/kiosk.store';
+import { AvatarState } from '../core/kiosk.store';
 
 /**
  * The illustrated Sahayak character (UI-SPEC §3, §4), SVG copied from the prototype.
  * Clearly a drawn machine assistant, never a real person or official.
  * Speaking → mouth moves; listening → status chip with pulsing dot; always blinks.
- * ('happy' and breathing come later.)
+ * Happy (done screen) → wide open smile. (Breathing comes later.)
  */
 @Component({
   selector: 'app-avatar',
@@ -31,6 +31,9 @@ import { VoiceState } from '../core/kiosk.store';
       <path d="M140 136q-6 16 2 20" stroke="#B07A50" stroke-width="3" fill="none" stroke-linecap="round" />
       @if (speaking()) {
         <ellipse class="talk" data-testid="mouth-talk" cx="140" cy="172" rx="16" ry="11" fill="#7A2E2E" />
+      } @else if (state() === 'happy') {
+        <path data-testid="mouth-happy" d="M114 164q26 30 52 0z" fill="#7A2E2E" stroke="#7A2E2E" stroke-width="3" stroke-linejoin="round" />
+        <path d="M124 166q16 6 32 0" stroke="#FFFFFF" stroke-width="3" fill="none" stroke-linecap="round" />
       } @else {
         <path d="M122 168q18 16 36 0" stroke="#7A2E2E" stroke-width="4" fill="none" stroke-linecap="round" />
       }
@@ -65,6 +68,6 @@ import { VoiceState } from '../core/kiosk.store';
 })
 export class Avatar {
   protected readonly facade = inject(KioskFacade);
-  readonly state = input<VoiceState>('idle');
+  readonly state = input<AvatarState>('idle');
   protected readonly speaking = computed(() => this.state() === 'speaking');
 }
