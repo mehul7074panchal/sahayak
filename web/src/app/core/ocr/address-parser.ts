@@ -6,7 +6,8 @@
  *    numbers, labels like Bill / Due / Units), strip a leading "Address:" label, join with ", ".
  */
 
-const PIN = /(?<![0-9])[1-9][0-9]{5}(?![0-9])/;
+// Not part of a slash-separated reference like "NVS/2026/118342" (a bill number, not a pincode).
+const PIN = /(?<![0-9/])[1-9][0-9]{5}(?![0-9/])/;
 const LINES_ABOVE = 3;
 
 /** Labels that start lines we never want in an address (EN / HI / GU). */
@@ -47,28 +48,42 @@ function capitalise(line: string): string {
   return line.replace(/\b[a-z]{3,}\b/g, w => w[0].toUpperCase() + w.slice(1));
 }
 
+function digitShare(line: string): number {
+  const visible = line.replace(/\s/g, '');
+  return visible ? (visible.match(/[0-9]/g) ?? []).length / visible.length : 0;
+}
+
 export function isNoise(line: string): boolean {
   const l = line.trim();
   if (!l) return true;
   if (NOISE_LABEL.test(l) || AMOUNT.test(l) || DATE.test(l)) return true;
-  const visible = l.replace(/\s/g, '');
-  const digits = (visible.match(/[0-9]/g) ?? []).length;
-  return !PIN.test(l) && digits / visible.length > 0.5;   // bare numbers: readings, account numbers
+  return !PIN.test(l) && digitShare(l) > 0.5;   // bare numbers: readings, account numbers
 }
 
 export function parseAddress(ocrText: string): string | null {
-  const lines = asciiDigits(ocrText)
+  const rows = asciiDigits(ocrText)
     .split(/\r?\n/)
-    .map(l => tidy(fixDigitTypos(l)))
-    .filter(Boolean);
+    .map(raw => ({ raw: raw.trim(), line: tidy(fixDigitTypos(raw)) }))
+    .filter(r => r.line);
+  const lines = rows.map(r => r.line);
+  // tidy() strips the trailing ":", so label-only lines are judged on the raw text.
+  const labelOnly = rows.map(r => /[:：]$/.test(r.raw) && NOISE_LABEL.test(r.line));
 
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
     if (!PIN.test(line) || isNoise(line)) continue;
     // Lines above must read like words, not bare numbers (a 6-digit meter value split from its label).
-    const above = lines.slice(Math.max(0, i - LINES_ABOVE), i).filter(l => !isNoise(l) && /\p{L}/u.test(l));
+    // Azure prints a label and its value on separate lines ("Consumer name:" / "Ramesh Kumar"): skip such values.
+    let above: string[] = [];
+    for (let j = Math.max(0, i - LINES_ABOVE); j < i; j++) {
+      if (!isNoise(lines[j]) && /\p{L}/u.test(lines[j]) && !(j > 0 && labelOnly[j - 1])) above.push(lines[j]);
+    }
+    // An "Address:" label marks where the address starts.
+    for (let k = above.length - 1; k > 0; k--) if (ADDRESS_LABEL.test(above[k])) { above = above.slice(k); break; }
     // A pincode alone on a line only counts when an address line sits right above it.
     if (!/\p{L}/u.test(line) && (!above.length || isNoise(lines[i - 1]))) continue;
+    // A mostly-numeric line with nothing address-like above it is a code, not an address.
+    if (!above.length && digitShare(line) > 0.5) continue;
 
     const parts = [...above, line]
       .map(l => capitalise(tidy(l.replace(ADDRESS_LABEL, ''))))

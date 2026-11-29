@@ -1,11 +1,21 @@
 import { parseAddress } from './address-parser';
 import { SAMPLE_BILL_OCR } from './address-parser.fixture';
+import { SAMPLE_BILL_AZURE } from './address-parser.azure-fixture';
 
 const EXPECTED = 'Plot 14, Shanti Nagar Society, Udhna, Surat, Gujarat 394210';
 
 describe('parseAddress', () => {
   it('real Tesseract output of the sample bill', () => {
     expect(parseAddress(SAMPLE_BILL_OCR)).toBe(EXPECTED);
+  });
+
+  it('a pincode-like tail of a reference number is not an address', () => {
+    expect(parseAddress('Bill no.:\nNVS/2026/118342\nAddress: Plot 14, Shanti Nagar Society\nUdhna, Surat-394210')).toBe('Plot 14, Shanti Nagar Society, Udhna, Surat-394210');
+    expect(parseAddress('Ref 2026/118342')).toBeNull();
+  });
+
+  it('real Azure Document Intelligence output of the sample bill (labels and values on separate lines)', () => {
+    expect(parseAddress(SAMPLE_BILL_AZURE)).toBe(EXPECTED);
   });
 
   it('extra spaces and blank lines', () => {
