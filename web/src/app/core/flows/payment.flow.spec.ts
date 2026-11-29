@@ -133,7 +133,9 @@ describe('Payment, done screen and slip', () => {
     await advance(30_100);
     expect(facade.thanking()).toBe(true);                    // goodbye first
     expect(speech.spoken).toContain(facade.t('common.thanks'));
-    await advance(1600);
+    await advance(2000);
+    expect(facade.thanking()).toBe(true);                    // at least 4 s
+    await advance(2100);
     expect(facade.step()).toBe('idle');
     expect(facade.thanking()).toBe(false);
     expect(print).toHaveBeenCalledTimes(1);
@@ -146,7 +148,7 @@ describe('Payment, done screen and slip', () => {
     facade.finishSlip();
     await settle();
     expect(speech.spoken.at(-1)).toBe('धन्यवाद! सहायक इस्तेमाल करने के लिए शुक्रिया। आपका दिन शुभ हो।');
-    await advance(1600);
+    await advance(4100);
     expect(facade.step()).toBe('idle');
     expect(events()).not.toContain('session_cancelled');
   });

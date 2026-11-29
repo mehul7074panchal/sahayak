@@ -41,6 +41,27 @@ import { CameraView } from '../shared/camera-view';
           </div>
         }
       }
+      @case ('feePending') {
+        @if (facade.resumed(); as r) {
+          <div class="flex w-full flex-col items-center gap-4 rounded-2xl bg-surface p-[26px]" data-testid="resume-fee-pending">
+            <div class="text-[16px] text-ink-muted">{{ facade.t('resume.requestLine', { no: r.requestNo }) }}</div>
+            <div class="flex items-center gap-4">
+              <div class="flex h-14 w-14 items-center justify-center rounded-full bg-accent text-[24px] font-bold text-navy">₹</div>
+              <div class="text-[30px] font-bold text-warn-text">{{ facade.t('slip.st.pending') }} · ₹50</div>
+            </div>
+            <div class="text-[19px] font-bold">{{ facade.t('resume.feeOnly') }}</div>
+          </div>
+        }
+      }
+      @case ('continuing') {
+        @if (facade.resumed(); as r) {
+          <div class="flex w-full flex-col items-center gap-4 rounded-2xl bg-surface p-[26px]" data-testid="resume-continuing">
+            <div class="text-[16px] text-ink-muted">{{ facade.t('resume.requestLine', { no: r.requestNo }) }}</div>
+            <div class="text-[30px] font-bold text-warn-text">{{ facade.t('slip.st.saved') }}</div>
+            <div class="text-[19px] font-bold">{{ facade.t('resume.continue') }}</div>
+          </div>
+        }
+      }
       @case ('notFound') {
         <div class="text-[22px] font-bold text-warn-text" data-testid="resume-not-found">{{ facade.t('resume.notFound') }}</div>
         <div class="flex gap-3">

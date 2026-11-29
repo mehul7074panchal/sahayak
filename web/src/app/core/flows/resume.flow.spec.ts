@@ -11,7 +11,7 @@ import { OCR_PROVIDER } from '../ocr/ocr-provider';
 import { QrScannerService } from '../qr/qr-scanner.service';
 import { SPEECH_PROVIDER, SpeechProvider, SpeechState, SttResult } from '../speech/speech-provider';
 import { ANSWER_LIMIT_MS, IDLE_LIMIT_MS } from './inactivity.flow';
-import { AUTO_CLOSE_MS } from './resume.flow';
+import { AUTO_CLOSE_MS, NOTICE_MIN_MS } from './resume.flow';
 
 class FakeSpeech implements SpeechProvider {
   readonly state = signal<SpeechState>('idle');
@@ -96,7 +96,7 @@ describe('Resume, save for later, inactivity, kiosk config', () => {
     expect(speech.spoken).toContain('आपका अनुरोध जमा है और जाँच में है। 7 से 10 दिन में पूरा होगा।');
     facade.resumeDone(); await settle();
     expect(speech.spoken).toContain('धन्यवाद! सहायक इस्तेमाल करने के लिए शुक्रिया। आपका दिन शुभ हो।');
-    await vi.advanceTimersByTimeAsync(1600); await settle();
+    await vi.advanceTimersByTimeAsync(4100); await settle();
     expect(facade.step()).toBe('idle');
   });
 
@@ -107,7 +107,9 @@ describe('Resume, save for later, inactivity, kiosk config', () => {
     expect(facade.step()).toBe('resume');
     await vi.advanceTimersByTimeAsync(1100); await settle();
     expect(facade.thanking()).toBe(true);
-    await vi.advanceTimersByTimeAsync(1600); await settle();
+    await vi.advanceTimersByTimeAsync(3000); await settle();
+    expect(facade.thanking()).toBe(true);                       // thank-you stays ≥ 4 s
+    await vi.advanceTimersByTimeAsync(1100); await settle();
     expect(facade.step()).toBe('idle');
   });
 
@@ -116,7 +118,7 @@ describe('Resume, save for later, inactivity, kiosk config', () => {
     facade.openResume(); await settle();
     speech.script = [heard('ठीक है')];
     facade.useSampleSlip(); await settle(80);
-    await vi.advanceTimersByTimeAsync(1600); await settle();
+    await vi.advanceTimersByTimeAsync(4100); await settle();
     expect(facade.step()).toBe('idle');
   });
 
@@ -125,6 +127,7 @@ describe('Resume, save for later, inactivity, kiosk config', () => {
     api['sessionByRequestNo'].mockResolvedValue(found({ requestNo: 'SHY-000002', status: 'paymentPending', step: 'slip', finalAddress: 'x' }));
     facade.openResume(); await settle();
     facade.useSampleSlip('pending'); await settle();
+    await vi.advanceTimersByTimeAsync(NOTICE_MIN_MS + 100); await settle();
     expect(qr.decodeImage).toHaveBeenCalledWith('/samples/demo-slip-pending.png');
     expect(api['sessionByRequestNo']).toHaveBeenCalledWith('SHY-000002');
     expect(facade.step()).toBe('payment');
@@ -155,9 +158,13 @@ describe('Resume, save for later, inactivity, kiosk config', () => {
     expect(speech.spoken).toContain('यह पर्ची नहीं मिली।');
   });
 
-  it('pay-later slip → "सिर्फ फीस बाकी है" → payment → cash → submitting → slip "जमा हुआ"', async () => {
+  it('pay-later slip → "सिर्फ फीस बाकी है" (shown ≥ 3 s) → payment → cash → submitting → slip "जमा हुआ"', async () => {
     await resumeWith(found({ status: 'paymentPending', step: 'slip', docType: 'electricityBill', finalAddress: 'x', matchScore: 100 }));
     expect(speech.spoken).toContain('सिर्फ फीस बाकी है।');
+    expect(facade.resumePhase()).toBe('feePending');
+    await vi.advanceTimersByTimeAsync(NOTICE_MIN_MS - 500); await settle();
+    expect(facade.step()).toBe('resume');                       // still showing "fee pending"
+    await vi.advanceTimersByTimeAsync(600); await settle();
     expect(facade.step()).toBe('payment');
     facade.choosePayment('cash'); await settle();
     facade.insertNote(50); await settle();
@@ -172,6 +179,8 @@ describe('Resume, save for later, inactivity, kiosk config', () => {
 
   it('saved-for-later slip resumes at the doc step with identity already done', async () => {
     await resumeWith(found({ status: 'inProgress', step: 'document' }));
+    expect(facade.resumePhase()).toBe('continuing');
+    await vi.advanceTimersByTimeAsync(NOTICE_MIN_MS + 100); await settle();
     expect(facade.step()).toBe('doc');
     expect(facade.state().scanned).toBe(true);
     expect(facade.state().finger).toBe(true);
@@ -185,6 +194,7 @@ describe('Resume, save for later, inactivity, kiosk config', () => {
 
   it('"baad mein" on the doc step saves for later → "अधूरा" slip, no slip_printed', async () => {
     await resumeWith(found({ status: 'inProgress', step: 'document' }));
+    await vi.advanceTimersByTimeAsync(NOTICE_MIN_MS + 100); await settle();
     expect(facade.step()).toBe('doc');
     speech.script = [heard('baad mein')];
     facade.repeat(); await settle();   // doc step asks again and hears "baad mein"
@@ -201,6 +211,7 @@ describe('Resume, save for later, inactivity, kiosk config', () => {
     facade.goTo('greet'); await settle();
     expect(facade.canSaveForLater()).toBe(false);
     await resumeWith(found({ status: 'inProgress', step: 'payment', finalAddress: 'x' }));
+    await vi.advanceTimersByTimeAsync(NOTICE_MIN_MS + 100); await settle();
     expect(facade.step()).toBe('payment');
     expect(facade.canSaveForLater()).toBe(true);
   });

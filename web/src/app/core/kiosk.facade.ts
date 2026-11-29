@@ -310,8 +310,10 @@ export class KioskFacade {
     this.camera.stop();
     this.thanking.set(true);
     const visit = this.store.state().session?.id;
+    const shownAt = Date.now();
     await this.conversation.say('common.thanks');
-    await new Promise(r => setTimeout(r, 1500));
+    // Visible at least 4 s, and 1.5 s after the goodbye is spoken (even with no voice installed).
+    await new Promise(r => setTimeout(r, Math.max(1500, 4000 - (Date.now() - shownAt))));
     if (this.thanking() && this.store.state().session?.id === visit) this.endFarewell();
   }
 

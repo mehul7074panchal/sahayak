@@ -21,7 +21,11 @@ export const AUTO_CLOSE_MS = 10_000;
 export const SAVABLE_STEPS: readonly StepId[] = ['doc', 'confirm', 'payment'];
 
 /** Resume screen: scanning → looking up → status timeline / not found / cancelled. */
-export type ResumePhase = 'scan' | 'loading' | 'status' | 'notFound' | 'cancelled';
+export type ResumePhase = 'scan' | 'loading' | 'status' | 'feePending' | 'continuing' | 'notFound' | 'cancelled';
+
+/** "Only the fee is pending" / "continuing" stays on screen at least this long, and 1.5 s after the speech. */
+export const NOTICE_MIN_MS = 3000;
+const AFTER_SPEECH_MS = 1500;
 
 /** Where a saved (InProgress) session continues, from the server's step. */
 function resumeStep(view: SessionStatusView): StepId {
@@ -135,12 +139,14 @@ export class ResumeFlow {
         if (run === this.run) this.autoClose(run);
         return;
       case 'paymentPending':
-        await this.conversation.say('resume.feeOnly');
-        if (run === this.run) this.store.goTo('payment');
+        this.phase.set('feePending');
+        await this.notice('resume.feeOnly', run);
+        if (run === this.run && !this.store.stopped()) this.store.goTo('payment');
         return;
       case 'inProgress':
-        await this.conversation.say('resume.continue');
-        if (run === this.run) this.store.goTo(resumeStep(view));
+        this.phase.set('continuing');
+        await this.notice('resume.continue', run);
+        if (run === this.run && !this.store.stopped()) this.store.goTo(resumeStep(view));
         return;
       case 'cancelled':
         this.phase.set('cancelled');
@@ -162,6 +168,15 @@ export class ResumeFlow {
     void this.conversation
       .ask('resume.status', text => (confirmReply(text) === 'yes' ? true : null), { listenOnly: true, acceptSilence: true, timeoutMs: AUTO_CLOSE_MS })
       .then(out => { if (out.kind === 'ok') close(); });
+  }
+
+  /** Speak a short notice and keep its card visible: at least 3 s, and 1.5 s after the speech ends. */
+  private async notice(key: 'resume.feeOnly' | 'resume.continue', run: number): Promise<void> {
+    const shownAt = Date.now();
+    await this.conversation.say(key);
+    if (run !== this.run) return;
+    const wait = Math.max(AFTER_SPEECH_MS, NOTICE_MIN_MS - (Date.now() - shownAt));
+    await new Promise(r => setTimeout(r, wait));
   }
 
   private async notFound(run: number): Promise<void> {
