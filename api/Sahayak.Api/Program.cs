@@ -75,6 +75,21 @@ using (var scope = app.Services.CreateScope())
     Seed.Run(db);
 }
 
+// One line at startup: which mode and engines. Says whether a key is set, never the key itself.
+{
+    var engines = app.Services.GetRequiredService<ProviderFactory>();
+    app.Logger.LogInformation("SAHAYAK_MODE={Mode}: speech {Speech}, ocr {Ocr}", providerOptions.Mode, engines.SpeechEngine, engines.OcrEngine);
+    if (providerOptions.Live)
+    {
+        if (string.IsNullOrWhiteSpace(providerOptions.SarvamApiKey))
+            app.Logger.LogWarning("Live mode but SARVAM_API_KEY is empty: speech stays on browser speech");
+        else if (!providerOptions.SarvamEnabled)
+            app.Logger.LogWarning("Live mode but SARVAM_ENABLED=false: speech stays on browser speech");
+        if (!providerOptions.AzureActive)
+            app.Logger.LogWarning("Live mode but AZURE_DI_ENDPOINT / AZURE_DI_KEY is empty: OCR stays on Tesseract");
+    }
+}
+
 app.UseExceptionHandler();
 app.UseStatusCodePages();
 app.UseHttpLogging();

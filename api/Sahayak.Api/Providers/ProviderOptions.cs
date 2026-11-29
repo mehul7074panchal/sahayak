@@ -1,5 +1,12 @@
 namespace Sahayak.Api.Providers;
 
+/// <summary>SAHAYAK_MODE: dev = everything local, no keys used; live = production, real Sarvam + Azure.</summary>
+public static class Modes
+{
+    public const string Dev = "dev";
+    public const string Live = "live";
+}
+
 public static class Engines
 {
     public const string WebSpeech = "webspeech";   // mock speech, in the browser
@@ -11,11 +18,16 @@ public static class Engines
 /// <summary>Keys and overrides, read only by the API (never sent to the browser).</summary>
 public class ProviderOptions
 {
+    /// <summary>SAHAYAK_MODE: only "live" uses the keys. Missing / "dev" / anything else = dev (mock engines).</summary>
+    public string Mode { get; init; } = Modes.Dev;
+    public bool Live => Mode == Modes.Live;
     public string? SarvamApiKey { get; init; }
     /// <summary>SARVAM_ENABLED=false: Sarvam is off (speech, LLM, diagnostics) even with a key set → mock mode.</summary>
     public bool SarvamEnabled { get; init; } = true;
-    /// <summary>Key present and Sarvam switched on.</summary>
-    public bool SarvamActive => SarvamEnabled && !string.IsNullOrWhiteSpace(SarvamApiKey);
+    /// <summary>Live mode, key present and Sarvam switched on.</summary>
+    public bool SarvamActive => Live && SarvamEnabled && !string.IsNullOrWhiteSpace(SarvamApiKey);
+    /// <summary>Live mode with endpoint + key.</summary>
+    public bool AzureActive => Live && !string.IsNullOrWhiteSpace(AzureDiEndpoint) && !string.IsNullOrWhiteSpace(AzureDiKey);
     public string? AzureDiEndpoint { get; init; }
     public string? AzureDiKey { get; init; }
     public string? SpeechProvider { get; init; }   // override: webspeech | sarvam
@@ -42,6 +54,7 @@ public class ProviderOptions
 
     public static ProviderOptions FromConfig(IConfiguration c) => new()
     {
+        Mode = ParseMode(c["SAHAYAK_MODE"]),
         SarvamApiKey = c["SARVAM_API_KEY"],
         SarvamEnabled = IsEnabled(c["SARVAM_ENABLED"]),
         AzureDiEndpoint = c["AZURE_DI_ENDPOINT"],
@@ -61,6 +74,9 @@ public class ProviderOptions
         DevLogging = string.Equals(c["SAHAYAK_DEV"], "true", StringComparison.OrdinalIgnoreCase),
     };
 
+    public static string ParseMode(string? value) =>
+        string.Equals(value?.Trim(), Modes.Live, StringComparison.OrdinalIgnoreCase) ? Modes.Live : Modes.Dev;
+
     /// <summary>SARVAM_ENABLED: only an explicit "false" switches Sarvam off (empty / missing = on).</summary>
     public static bool IsEnabled(string? value) => !string.Equals(value?.Trim(), "false", StringComparison.OrdinalIgnoreCase);
 
@@ -69,7 +85,7 @@ public class ProviderOptions
 }
 
 /// <summary>
-/// Factory: picks the engine per type. Live only when its key is present and no override forces the mock.
+/// Factory: picks the engine per type. Live only in SAHAYAK_MODE=live, with its key, and no override forcing the mock.
 /// An override that asks for live without a key still falls back to mock (H2: no key → mock).
 /// </summary>
 public class ProviderFactory(ProviderOptions options, IServiceProvider services)
@@ -79,14 +95,15 @@ public class ProviderFactory(ProviderOptions options, IServiceProvider services)
             ? Engines.Sarvam : Engines.WebSpeech;
 
     public string OcrEngine =>
-        !string.IsNullOrWhiteSpace(options.AzureDiEndpoint) && !string.IsNullOrWhiteSpace(options.AzureDiKey)
-        && options.OcrProvider != Engines.Tesseract
+        options.AzureActive && options.OcrProvider != Engines.Tesseract
             ? Engines.Azure : Engines.Tesseract;
 
-    /// <summary>The live speech provider, or null in mock mode.</summary>
-    /// <summary>The LLM helper works whenever the Sarvam key is set (independent of the speech override).</summary>
+    public string Mode => options.Mode;
+
+    /// <summary>The LLM helper works whenever Sarvam is active (independent of the speech override).</summary>
     public bool LlmAvailable => options.SarvamActive;
 
+    /// <summary>The live speech provider, or null in mock mode.</summary>
     public ISpeechProvider? LiveSpeech =>
         SpeechEngine == Engines.WebSpeech ? null : services.GetRequiredKeyedService<ISpeechProvider>(SpeechEngine);
 

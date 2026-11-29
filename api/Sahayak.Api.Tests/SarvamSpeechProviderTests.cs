@@ -215,7 +215,7 @@ public class SarvamSwitchTests
     [Fact]
     public void Key_set_and_enabled_uses_sarvam()
     {
-        var f = Factory(new ProviderOptions { SarvamApiKey = "k" });
+        var f = Factory(new ProviderOptions { Mode = Modes.Live, SarvamApiKey = "k" });
         Assert.Equal(Engines.Sarvam, f.SpeechEngine);
         Assert.True(f.LlmAvailable);
     }
@@ -223,7 +223,7 @@ public class SarvamSwitchTests
     [Fact]
     public void Switched_off_with_a_key_is_mock_mode_for_everything()
     {
-        var f = Factory(new ProviderOptions { SarvamApiKey = "k", SarvamEnabled = false });
+        var f = Factory(new ProviderOptions { Mode = Modes.Live, SarvamApiKey = "k", SarvamEnabled = false });
         Assert.Equal(Engines.WebSpeech, f.SpeechEngine);
         Assert.False(f.LlmAvailable);
         Assert.Null(f.LiveSpeech);
@@ -238,6 +238,52 @@ public class SarvamSwitchTests
     public void Only_an_explicit_false_switches_sarvam_off(string? value, bool enabled)
     {
         Assert.Equal(enabled, ProviderOptions.IsEnabled(value));
-        Assert.Equal(enabled, new ProviderOptions { SarvamApiKey = "k", SarvamEnabled = ProviderOptions.IsEnabled(value) }.SarvamActive);
+        Assert.Equal(enabled, new ProviderOptions { Mode = Modes.Live, SarvamApiKey = "k", SarvamEnabled = ProviderOptions.IsEnabled(value) }.SarvamActive);
     }
+}
+
+public class ModeTests
+{
+    private sealed class NoServices : IServiceProvider { public object? GetService(Type serviceType) => null; }
+    private static ProviderOptions AllKeys(string mode) => new()
+    {
+        Mode = mode, SarvamApiKey = "k", AzureDiEndpoint = "https://di.test/", AzureDiKey = "k",
+    };
+
+    [Fact]
+    public void Dev_mode_ignores_every_key()
+    {
+        var f = new ProviderFactory(AllKeys(Modes.Dev), new NoServices());
+        Assert.Equal(Engines.WebSpeech, f.SpeechEngine);
+        Assert.Equal(Engines.Tesseract, f.OcrEngine);
+        Assert.False(f.LlmAvailable);
+        Assert.Null(f.LiveSpeech);
+        Assert.Null(f.LiveOcr);
+    }
+
+    [Fact]
+    public void Live_mode_uses_the_keys()
+    {
+        var f = new ProviderFactory(AllKeys(Modes.Live), new NoServices());
+        Assert.Equal(Engines.Sarvam, f.SpeechEngine);
+        Assert.Equal(Engines.Azure, f.OcrEngine);
+        Assert.True(f.LlmAvailable);
+    }
+
+    [Fact]
+    public void Live_mode_without_keys_stays_on_the_mock_engines()
+    {
+        var f = new ProviderFactory(new ProviderOptions { Mode = Modes.Live }, new NoServices());
+        Assert.Equal(Engines.WebSpeech, f.SpeechEngine);
+        Assert.Equal(Engines.Tesseract, f.OcrEngine);
+    }
+
+    [Theory]
+    [InlineData("live", "live")]
+    [InlineData(" LIVE ", "live")]
+    [InlineData("dev", "dev")]
+    [InlineData("", "dev")]
+    [InlineData(null, "dev")]
+    [InlineData("production", "dev")]   // only the exact word "live" spends money
+    public void Only_live_is_live(string? value, string mode) => Assert.Equal(mode, ProviderOptions.ParseMode(value));
 }

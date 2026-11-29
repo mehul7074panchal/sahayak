@@ -18,7 +18,7 @@ public record NluIntentRequest(string? Step, string? Text, string[]? Allowed);
 
 // ---- Responses ----
 public record HealthView(string Status);
-public record CapabilitiesView(string Speech, string Ocr, int Fee);
+public record CapabilitiesView(string Speech, string Ocr, int Fee, string Mode);
 public record KioskView(string Id, string State, string DefaultLanguage);
 
 public record SessionView(

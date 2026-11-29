@@ -30,7 +30,8 @@ export interface TtsRequest { text: string; language: Lang }
 
 // ---- Responses ----
 export interface HealthView { status: string }
-export interface CapabilitiesView { speech: SpeechEngine; ocr: OcrEngine; fee: number }
+/** mode: SAHAYAK_MODE on the API — dev = everything local, live = real Sarvam + Azure. */
+export interface CapabilitiesView { speech: SpeechEngine; ocr: OcrEngine; fee: number; mode?: 'dev' | 'live' }
 export interface KioskView { id: string; state: string; defaultLanguage: Lang }
 
 export interface SessionView {
