@@ -23,8 +23,10 @@ import { AvatarState } from '../core/kiosk.store';
       <!-- dupatta over one shoulder: saffron with a green border (Bol Bharat colours) -->
       <path d="M86 240q-22 44-26 96h34q2-50 24-92z" fill="#F07A22" />
       <path d="M86 240q-22 44-26 96" stroke="#13924B" stroke-width="4" fill="none" />
-      <rect x="166" y="270" width="58" height="24" rx="5" fill="#FFC629" />
-      <text x="195" y="287" text-anchor="middle" font-size="13" font-weight="700" fill="#0A2A5E"
+      <!-- name badge like a staff ID: Bol Bharat icon + सहायक -->
+      <rect x="150" y="268" width="78" height="28" rx="6" fill="#FFC629" />
+      <image href="/brand/icon-192.png" x="153" y="271" width="22" height="22" data-testid="avatar-logo" />
+      <text x="202" y="287" text-anchor="middle" font-size="13" font-weight="700" fill="#0A2A5E"
             font-family="Noto Sans Devanagari, sans-serif">सहायक</text>
       <rect x="123" y="194" width="34" height="42" rx="10" fill="#C98B5C" />
       <ellipse cx="81" cy="132" rx="10" ry="15" fill="#C98B5C" />
