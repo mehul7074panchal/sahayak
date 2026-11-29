@@ -153,6 +153,7 @@ export const hi = {
   'resume.continue': 'आपका काम वहीं से आगे बढ़ाते हैं।',
   'resume.cancelled': 'यह अनुरोध रद्द हो चुका है। नया काम शुरू कीजिए।',
   'resume.newTask': 'नया काम',
+  'resume.okIn': 'ठीक है ({s} सेकंड)',
   'resume.ok': 'ठीक है',
   'resume.t1': 'जमा हुआ',
   'resume.t2': 'जाँच में',

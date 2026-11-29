@@ -11,6 +11,7 @@ import { OCR_PROVIDER } from '../ocr/ocr-provider';
 import { QrScannerService } from '../qr/qr-scanner.service';
 import { SPEECH_PROVIDER, SpeechProvider, SpeechState, SttResult } from '../speech/speech-provider';
 import { ANSWER_LIMIT_MS, IDLE_LIMIT_MS } from './inactivity.flow';
+import { AUTO_CLOSE_MS } from './resume.flow';
 
 class FakeSpeech implements SpeechProvider {
   readonly state = signal<SpeechState>('idle');
@@ -94,6 +95,23 @@ describe('Resume, save for later, inactivity, kiosk config', () => {
     expect(facade.lang()).toBe('hi-IN');
     expect(speech.spoken).toContain('आपका अनुरोध जमा है और जाँच में है। 7 से 10 दिन में पूरा होगा।');
     facade.resumeDone(); await settle();
+    expect(facade.step()).toBe('idle');
+  });
+
+  it('status screen goes back to the start by itself 10 s after the status is spoken', async () => {
+    await resumeWith(found({ status: 'submitted', step: 'done' }));
+    expect(facade.resumeAutoClosing()).toBe(true);
+    await vi.advanceTimersByTimeAsync(AUTO_CLOSE_MS - 1000); await settle();
+    expect(facade.step()).toBe('resume');
+    await vi.advanceTimersByTimeAsync(1100); await settle();
+    expect(facade.step()).toBe('idle');
+  });
+
+  it('saying "ठीक है" on the status screen goes back at once', async () => {
+    api['sessionByRequestNo'].mockResolvedValue(found({ status: 'submitted' }));
+    facade.openResume(); await settle();
+    speech.script = [heard('ठीक है')];
+    facade.useSampleSlip(); await settle(80);
     expect(facade.step()).toBe('idle');
   });
 

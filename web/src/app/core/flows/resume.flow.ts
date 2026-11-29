@@ -7,11 +7,14 @@ import { ConversationService } from '../conversation.service';
 import { EventsService } from '../events.service';
 import { KioskStore } from '../kiosk.store';
 import { parseDigits } from '../nlu/digits';
+import { confirmReply } from '../nlu/nlu';
 import { QrScannerService } from '../qr/qr-scanner.service';
 import { StepId, toApiStep } from '../steps';
 
 export const SAMPLE_SLIP_URL = '/samples/demo-slip.png';
 const REQUEST_NO = /^SHY-[0-9]{6}$/;
+/** Status / cancelled screens go back to the start by themselves after this (once the status is spoken). */
+export const AUTO_CLOSE_MS = 10_000;
 
 /** Steps where "finish later" is offered (after identity). */
 export const SAVABLE_STEPS: readonly StepId[] = ['doc', 'confirm', 'payment'];
@@ -45,21 +48,29 @@ export class ResumeFlow {
 
   readonly phase = signal<ResumePhase>('scan');
   readonly found = signal<SessionStatusView | null>(null);
+  /** True while the 10 s "back to start" bar runs. */
+  readonly autoClosing = signal(false);
 
   private run = 0;
   private scan?: AbortController;
+  private closeTimer?: ReturnType<typeof setTimeout>;
 
   leave(): void {
     this.run++;
     this.scan?.abort();
     this.scan = undefined;
+    clearTimeout(this.closeTimer);
+    this.autoClosing.set(false);
   }
 
   // ---------------------------------------------------------------- resume
 
   async enterResume(): Promise<void> {
     const run = this.run;
-    if (this.store.state().resumed && this.found()) { this.phase.set('status'); return; }   // after Stop
+    if (this.store.state().resumed && this.found() && ['status', 'cancelled'].includes(this.phase())) {   // after Stop / Repeat
+      this.autoClose(run);
+      return;
+    }
     this.phase.set('scan');
     this.found.set(null);
     // Voice: the 6 digits printed under the QR.
@@ -116,6 +127,7 @@ export class ResumeFlow {
       case 'unverified':
         this.phase.set('status');
         await this.conversation.say(view.status === 'unverified' ? 'resume.st.unverified' : 'resume.st.submitted');
+        if (run === this.run) this.autoClose(run);
         return;
       case 'paymentPending':
         await this.conversation.say('resume.feeOnly');
@@ -128,8 +140,23 @@ export class ResumeFlow {
       case 'cancelled':
         this.phase.set('cancelled');
         await this.conversation.say('resume.cancelled');
+        if (run === this.run) this.autoClose(run);
         return;
     }
+  }
+
+  /**
+   * Nothing left to do on this screen: back to the start after 10 s, or at once on "ठीक है / હા / ok".
+   * The "बरबर / ठीक है" button shows the 10 s bar.
+   */
+  private autoClose(run: number): void {
+    clearTimeout(this.closeTimer);
+    this.autoClosing.set(true);
+    const close = () => { if (run === this.run && !this.store.stopped()) this.store.reset(); };
+    this.closeTimer = setTimeout(close, AUTO_CLOSE_MS);
+    void this.conversation
+      .ask('resume.status', text => (confirmReply(text) === 'yes' ? true : null), { listenOnly: true, acceptSilence: true, timeoutMs: AUTO_CLOSE_MS })
+      .then(out => { if (out.kind === 'ok') close(); });
   }
 
   private async notFound(run: number): Promise<void> {

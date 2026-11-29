@@ -157,6 +157,7 @@ export const en = {
   'resume.continue': 'Let us continue where you left off.',
   'resume.cancelled': 'This request was cancelled. Please start a new task.',
   'resume.newTask': 'New task',
+  'resume.okIn': 'OK ({s} s)',
   'resume.ok': 'OK',
   'resume.t1': 'Submitted',
   'resume.t2': 'Being checked',

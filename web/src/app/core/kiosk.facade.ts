@@ -103,6 +103,7 @@ export class KioskFacade {
   // Resume, save for later, inactivity
   readonly resumePhase = this.resume.phase;
   readonly resumed = this.resume.found;
+  readonly resumeAutoClosing = this.resume.autoClosing;
   readonly canSaveForLater = computed(() => this.resume.canSave());
   readonly stillThereAsking = this.inactivity.asking;
 
@@ -251,6 +252,10 @@ export class KioskFacade {
   // ---- Resume ----
   useSampleSlip() { void this.resume.useSample(); }
   retryResume() { this.resume.retry(); }
+  /** "ठीक है (10 सेकंड)" while the status screen counts down, else plain "ठीक है". */
+  readonly autoCloseLabel = computed(() =>
+    this.resume.autoClosing() ? this.t('resume.okIn', { s: 10 }) : this.t('resume.ok'));
+
   /** "ठीक है" on the status screen: nothing to continue, back to idle. */
   resumeDone() { this.resetToIdle(); }
   /** Cancelled request: start a new task. */

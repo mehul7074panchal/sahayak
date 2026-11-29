@@ -153,6 +153,7 @@ export const gu = {
   'resume.continue': 'તમારું કામ ત્યાંથી જ આગળ વધારીએ.',
   'resume.cancelled': 'આ અરજી રદ થઈ ગઈ છે. નવું કામ શરૂ કરો.',
   'resume.newTask': 'નવું કામ',
+  'resume.okIn': 'બરાબર ({s} સેકન્ડ)',
   'resume.ok': 'બરાબર',
   'resume.t1': 'જમા થયું',
   'resume.t2': 'તપાસમાં',

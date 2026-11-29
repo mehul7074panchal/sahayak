@@ -37,8 +37,7 @@ import { CameraView } from '../shared/camera-view';
             @if (r.status === 'unverified') {
               <div class="rounded-lg bg-warn-bg px-4 py-2 text-[16px] font-bold text-warn-text" data-testid="resume-warn">{{ facade.t('resume.unverifiedNote') }}</div>
             }
-            <button type="button" (click)="facade.resumeDone()" data-testid="resume-ok"
-                    class="h-[60px] w-[240px] rounded-xl border-0 bg-ok text-[19px] font-bold text-white">{{ facade.t('resume.ok') }}</button>
+            <ng-container *ngTemplateOutlet="okButton" />
           </div>
         }
       }
@@ -52,8 +51,11 @@ import { CameraView } from '../shared/camera-view';
       }
       @case ('cancelled') {
         <div class="text-[22px] font-bold text-warn-text" data-testid="resume-cancelled">{{ facade.t('resume.cancelled') }}</div>
-        <button type="button" (click)="facade.resumeNewTask()"
-                class="h-[60px] w-[240px] rounded-xl border-0 bg-navy text-[19px] font-bold text-white">{{ facade.t('resume.newTask') }}</button>
+        <div class="flex gap-3">
+          <button type="button" (click)="facade.resumeNewTask()"
+                  class="h-[60px] w-[240px] rounded-xl border-0 bg-navy text-[19px] font-bold text-white">{{ facade.t('resume.newTask') }}</button>
+          <ng-container *ngTemplateOutlet="okButton" />
+        </div>
       }
       @default {
         <div class="flex items-center gap-6">
@@ -73,13 +75,26 @@ import { CameraView } from '../shared/camera-view';
         </div>
       }
     }
+    <!-- OK with a 10 s bar: the screen goes back to the start by itself -->
+    <ng-template #okButton>
+      <button type="button" (click)="facade.resumeDone()" data-testid="resume-ok"
+              class="relative h-[60px] w-[240px] overflow-hidden rounded-xl border-0 bg-ok text-[19px] font-bold text-white">
+        {{ facade.autoCloseLabel() }}
+        @if (facade.resumeAutoClosing()) { <span class="bar absolute bottom-0 left-0 h-[5px] bg-white/70" data-testid="resume-autoclose"></span> }
+      </button>
+    </ng-template>
     <ng-template #sample>
       <button type="button" (click)="facade.useSampleSlip()" data-testid="use-sample-slip" [disabled]="facade.resumePhase() === 'loading'"
               class="min-h-[60px] rounded-xl border-0 bg-navy px-5 text-[19px] font-bold text-white">{{ facade.t('resume.useSample') }}</button>
     </ng-template>
   `,
+  styles: `
+    @keyframes shrink { from { width: 100% } to { width: 0 } }
+    .bar { animation: shrink 10s linear forwards; }
+  `,
 })
 export class ResumeStep {
+  // 10 s bar on the OK button (matches AUTO_CLOSE_MS in resume.flow.ts)
   protected readonly facade = inject(KioskFacade);
   protected readonly cameraOn = computed(() => ['live', 'starting'].includes(this.facade.cameraState()));
 }
