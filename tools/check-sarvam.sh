@@ -24,7 +24,10 @@ except OSError as e:
     sys.exit(2)
 
 if not r["configured"]:
-    print("SARVAM_API_KEY is empty: mock mode (browser speech + Tesseract). Nothing to check.")
+    if not r.get("enabled", True):
+        print("Sarvam is switched off (SARVAM_ENABLED=false): mock mode, key kept but unused. Nothing to check.")
+    else:
+        print("SARVAM_API_KEY is empty: mock mode (browser speech + Tesseract). Nothing to check.")
     sys.exit(0)
 
 print(f"models: stt={r['sttModel']}  tts={r['ttsModel']}  llm={r['llmModel']}")

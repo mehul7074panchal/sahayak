@@ -12,6 +12,10 @@ public static class Engines
 public class ProviderOptions
 {
     public string? SarvamApiKey { get; init; }
+    /// <summary>SARVAM_ENABLED=false: Sarvam is off (speech, LLM, diagnostics) even with a key set → mock mode.</summary>
+    public bool SarvamEnabled { get; init; } = true;
+    /// <summary>Key present and Sarvam switched on.</summary>
+    public bool SarvamActive => SarvamEnabled && !string.IsNullOrWhiteSpace(SarvamApiKey);
     public string? AzureDiEndpoint { get; init; }
     public string? AzureDiKey { get; init; }
     public string? SpeechProvider { get; init; }   // override: webspeech | sarvam
@@ -39,6 +43,7 @@ public class ProviderOptions
     public static ProviderOptions FromConfig(IConfiguration c) => new()
     {
         SarvamApiKey = c["SARVAM_API_KEY"],
+        SarvamEnabled = IsEnabled(c["SARVAM_ENABLED"]),
         AzureDiEndpoint = c["AZURE_DI_ENDPOINT"],
         AzureDiKey = c["AZURE_DI_KEY"],
         SpeechProvider = c["SPEECH_PROVIDER"]?.Trim().ToLowerInvariant(),
@@ -56,6 +61,9 @@ public class ProviderOptions
         DevLogging = string.Equals(c["SAHAYAK_DEV"], "true", StringComparison.OrdinalIgnoreCase),
     };
 
+    /// <summary>SARVAM_ENABLED: only an explicit "false" switches Sarvam off (empty / missing = on).</summary>
+    public static bool IsEnabled(string? value) => !string.Equals(value?.Trim(), "false", StringComparison.OrdinalIgnoreCase);
+
     private static string OrDefault(string? value, string fallback) =>
         string.IsNullOrWhiteSpace(value) ? fallback : value.Trim();
 }
@@ -67,7 +75,7 @@ public class ProviderOptions
 public class ProviderFactory(ProviderOptions options, IServiceProvider services)
 {
     public string SpeechEngine =>
-        !string.IsNullOrWhiteSpace(options.SarvamApiKey) && options.SpeechProvider != Engines.WebSpeech
+        options.SarvamActive && options.SpeechProvider != Engines.WebSpeech
             ? Engines.Sarvam : Engines.WebSpeech;
 
     public string OcrEngine =>
@@ -77,7 +85,7 @@ public class ProviderFactory(ProviderOptions options, IServiceProvider services)
 
     /// <summary>The live speech provider, or null in mock mode.</summary>
     /// <summary>The LLM helper works whenever the Sarvam key is set (independent of the speech override).</summary>
-    public bool LlmAvailable => !string.IsNullOrWhiteSpace(options.SarvamApiKey);
+    public bool LlmAvailable => options.SarvamActive;
 
     public ISpeechProvider? LiveSpeech =>
         SpeechEngine == Engines.WebSpeech ? null : services.GetRequiredKeyedService<ISpeechProvider>(SpeechEngine);

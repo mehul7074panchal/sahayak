@@ -5,6 +5,7 @@ services:
       - ConnectionStrings__Db=Data Source=/data/sahayak.db
       - OPERATOR_PIN=${OPERATOR_PIN:-1234}
       - SARVAM_API_KEY=${SARVAM_API_KEY:-}
+      - SARVAM_ENABLED=${SARVAM_ENABLED:-true}
       - SARVAM_STT_MODEL=${SARVAM_STT_MODEL:-}
       - SARVAM_TTS_MODEL=${SARVAM_TTS_MODEL:-}
       - SARVAM_TTS_SPEAKER=${SARVAM_TTS_SPEAKER:-}

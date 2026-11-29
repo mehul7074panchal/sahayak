@@ -11,14 +11,14 @@ namespace Sahayak.Api.Endpoints;
 public static class DiagnosticsEndpoints
 {
     public record Check(bool Ok, string? Error, long Ms, string? Detail);
-    public record SarvamReport(bool Configured, string SttModel, string TtsModel, string LlmModel, Check? Tts, Check? Stt, Check? Llm);
+    public record SarvamReport(bool Configured, bool Enabled, string SttModel, string TtsModel, string LlmModel, Check? Tts, Check? Stt, Check? Llm);
 
     public static void MapDiagnosticsEndpoints(this RouteGroupBuilder api)
     {
         api.MapGet("/diagnostics/sarvam", async (ProviderFactory providers, ProviderOptions options, SarvamLlm llm, IServiceProvider services, CancellationToken ct) =>
         {
             var configured = providers.LlmAvailable;
-            if (!configured) return Results.Ok(new SarvamReport(false, options.SarvamSttModel, options.SarvamTtsModel, options.SarvamLlmModel, null, null, null));
+            if (!configured) return Results.Ok(new SarvamReport(false, options.SarvamEnabled, options.SarvamSttModel, options.SarvamTtsModel, options.SarvamLlmModel, null, null, null));
             var speech = services.GetRequiredKeyedService<ISpeechProvider>(Engines.Sarvam);
 
             byte[]? audio = null;
@@ -39,7 +39,7 @@ public static class DiagnosticsEndpoints
                 var intent = await llm.IntentAsync("greeting", "mujhe aadhaar mein pata badalna hai", ["address_change", "status"], ct);
                 return $"intent {intent}";
             });
-            return Results.Ok(new SarvamReport(true, options.SarvamSttModel, options.SarvamTtsModel, options.SarvamLlmModel, tts, stt, llmCheck));
+            return Results.Ok(new SarvamReport(true, true, options.SarvamSttModel, options.SarvamTtsModel, options.SarvamLlmModel, tts, stt, llmCheck));
         }).AddEndpointFilter<OperatorPinFilter>();
     }
 

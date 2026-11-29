@@ -452,6 +452,8 @@ Image tags are pinned (`sdk:11.0.100`, `aspnet:11.0.0-alpine3.24`, `node:22.23.5
 ```
 # Leave empty for mock mode (what judges run)
 SARVAM_API_KEY=
+# Master switch: false = Sarvam off (speech + LLM + diagnostics), mock mode only, even with a key set
+SARVAM_ENABLED=true
 # Optional (defaults): saaras:v4 / bulbul:v3 / shubh / https://api.sarvam.ai
 SARVAM_STT_MODEL=
 SARVAM_TTS_MODEL=

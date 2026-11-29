@@ -206,3 +206,38 @@ public class SarvamTests
     [InlineData("phone 9999907890", "phone 9999907890")]       // 10 digits: not an Aadhaar
     public void Aadhaar_numbers_are_masked(string input, string expected) => Assert.Equal(expected, Privacy.MaskAadhaar(input));
 }
+
+public class SarvamSwitchTests
+{
+    private sealed class NoServices : IServiceProvider { public object? GetService(Type serviceType) => null; }
+    private static ProviderFactory Factory(ProviderOptions o) => new(o, new NoServices());
+
+    [Fact]
+    public void Key_set_and_enabled_uses_sarvam()
+    {
+        var f = Factory(new ProviderOptions { SarvamApiKey = "k" });
+        Assert.Equal(Engines.Sarvam, f.SpeechEngine);
+        Assert.True(f.LlmAvailable);
+    }
+
+    [Fact]
+    public void Switched_off_with_a_key_is_mock_mode_for_everything()
+    {
+        var f = Factory(new ProviderOptions { SarvamApiKey = "k", SarvamEnabled = false });
+        Assert.Equal(Engines.WebSpeech, f.SpeechEngine);
+        Assert.False(f.LlmAvailable);
+        Assert.Null(f.LiveSpeech);
+    }
+
+    [Theory]
+    [InlineData("false", false)]
+    [InlineData("FALSE", false)]
+    [InlineData("true", true)]
+    [InlineData("", true)]
+    [InlineData(null, true)]
+    public void Only_an_explicit_false_switches_sarvam_off(string? value, bool enabled)
+    {
+        Assert.Equal(enabled, ProviderOptions.IsEnabled(value));
+        Assert.Equal(enabled, new ProviderOptions { SarvamApiKey = "k", SarvamEnabled = ProviderOptions.IsEnabled(value) }.SarvamActive);
+    }
+}
