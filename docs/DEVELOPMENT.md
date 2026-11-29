@@ -332,7 +332,7 @@ Same pattern for `OcrProvider { recognize(image: Blob): Promise<string> }` with 
   - later: `baad mein`, `बाद में`, `later`, `પછી`, `नंतर`.
   - languages: `hindi`/`हिंदी`/`હિન્દી` → hi-IN; `gujarati`/`ગુજરાતી`/`गुजराती` → gu-IN; `english`/`अंग्रेज़ी` → en-IN; `marathi`/`मराठी` → mr-IN.
 - `nlu/digits.ts`: parse digits from ASCII, Devanagari (०-९), Gujarati (૦-૯) and number words in Hindi/Gujarati/English (`ek do teen…`, `एक दो तीन…`, `એક બે ત્રણ…`). Used for OTP.
-- **Language switching in mock mode**: Web Speech cannot auto-detect. Recognition runs in the current language; if `detectLanguageName()` finds a language name (in any script) or the user taps a language tile, switch. In live mode, use the language returned by Sarvam STT.
+- **Language switching in mock mode**: Web Speech cannot auto-detect, and writes whatever it hears in the recogniser's script (Hindi said to the `gu-IN` recogniser arrives as "મુજે એડ્રેસ બદલના હૈ"). Recognition runs in the current language; switch when `detectLanguageName()` finds a language name (any script), else when `guessLanguage()` finds a clear winner from grammar words (`है/मुझे/बदलना` → hi, `छे/मारे/बदलवुं` → gu, `आहे/मला` → mr, `I/want/my` → en; Gujarati is folded to Devanagari first), or when the user taps a language tile. In live mode, use the language returned by Sarvam STT.
 
 ### 7.7 i18n prompts
 

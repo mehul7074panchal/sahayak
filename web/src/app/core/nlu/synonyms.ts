@@ -55,3 +55,29 @@ export const PAYMENT: Record<PaymentMethod, string[]> = {
 
 export const YES = ['haan', 'han', 'ha', 'yes', 'ok', 'okay', 'theek', 'thik', 'sahi', 'हाँ', 'हां', 'ठीक', 'सही', 'जी', 'હા', 'બરાબર', 'હાં', 'होय', 'बरोबर'];
 export const NO = ['nahi', 'nahin', 'no', 'na', 'नहीं', 'नही', 'ना', 'ના', 'નહીં', 'નથી', 'नाही'];
+
+/**
+ * Grammar words that give a language away even when Chrome wrote the speech in another script
+ * (mock mode recognises in the kiosk language, so Hindi said to a Gujarati recogniser arrives as
+ * "મુજે એડ્રેસ બદલના હૈ"). Indic markers are written in Devanagari: Gujarati text is folded to
+ * Devanagari before matching. Avoid words shared by two languages (e.g. "में"/"મેં", "हे").
+ */
+export const LANGUAGE_MARKERS: Record<Lang, string[]> = {
+  'hi-IN': [
+    'है', 'हैं', 'मुझे', 'मुजे', 'मुझको', 'मेरा', 'मेरी', 'मेरे', 'करना', 'करनी', 'करवाना', 'बदलना', 'बदलनी', 'बदलवाना',
+    'चाहिए', 'चाहता', 'चाहती', 'क्या', 'नहीं', 'कैसे', 'हमें', 'आपका',
+    'hai', 'hain', 'mujhe', 'mujhko', 'mera', 'meri', 'mere', 'karna', 'karni', 'badalna', 'badalni', 'chahiye', 'kya', 'nahi', 'nahin',
+  ],
+  'gu-IN': [
+    'छे', 'छुं', 'मारे', 'मने', 'मारुं', 'मारु', 'तमे', 'करवुं', 'करवु', 'बदलवुं', 'बदलवु', 'शुं', 'नथी', 'जोईए', 'जोइए', 'सरनामुं', 'आधारमां',
+    'che', 'chhe', 'mare', 'mane', 'karvu', 'badalvu', 'joie', 'saranamu',
+  ],
+  'mr-IN': [
+    'आहे', 'आहेत', 'मला', 'पाहिजे', 'करायचा', 'करायचे', 'करायची', 'बदलायचा', 'बदलायचे', 'नाही', 'माझा', 'माझे', 'माझी', 'पत्ता',
+    'aahe', 'ahe', 'mala', 'pahije', 'majha', 'maza', 'karaycha',
+  ],
+  'en-IN': [
+    'i', 'want', 'my', 'please', 'need', 'would', 'like', 'the', 'to',
+    'आई', 'वोन्ट', 'वॉन्ट', 'माय', 'प्लीज', 'नीड', 'टु', 'टू',
+  ],
+};

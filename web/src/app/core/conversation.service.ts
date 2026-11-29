@@ -95,7 +95,7 @@ export class ConversationService {
         this.events.log('stop_said', { via: 'voice' });
         return { kind: 'stop' };
       }
-      this.events.log('stt_heard', { text: r.text, confidence: r.confidence });
+      this.events.log('stt_heard', { text: r.text, confidence: Math.round(r.confidence * 100) / 100 });
 
       for (const text of heard) {
         const value = interpret(text);

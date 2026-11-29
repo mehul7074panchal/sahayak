@@ -6,7 +6,7 @@ import { CaptionsService, Speaker } from './captions.service';
 import { ConversationService } from './conversation.service';
 import { EventsService } from './events.service';
 import { KioskState, KioskStore, VoiceState } from './kiosk.store';
-import { Intent, detectIntent, detectLanguageName } from './nlu/nlu';
+import { Intent, detectIntent, detectLanguageName, guessLanguage } from './nlu/nlu';
 import { DevSpeechProvider } from './speech/dev-speech.provider';
 import { SPEECH_PROVIDER } from './speech/speech-provider';
 import { StepId } from './steps';
@@ -186,13 +186,15 @@ export class KioskFacade {
 
   /**
    * Greeting: listen in the current language for a language name and/or the task.
-   * Mock mode cannot detect the spoken language (see WebSpeechProvider); a language name in any
-   * script, or a tile tap, switches it. Intent words are matched across all languages.
+   * Mock mode cannot detect the spoken language (see WebSpeechProvider), so the language comes from
+   * a language name in any script, else from grammar words (guessLanguage: Hindi said to the
+   * Gujarati recogniser arrives as "મુજે એડ્રેસ બદલના હૈ"), else a tile tap.
+   * Intent words are matched across all languages.
    */
   private async runGreet(key: PromptKey, opts: { listenOnly?: boolean } = {}): Promise<void> {
     if (key === 'greet.hello') this.greeted = true;
     const out = await this.conversation.ask<GreetAnswer>(key, text => {
-      const answer = { lang: detectLanguageName(text), intent: detectIntent(text) };
+      const answer = { lang: detectLanguageName(text) ?? guessLanguage(text), intent: detectIntent(text) };
       return answer.lang || answer.intent ? answer : null;
     }, opts);
 

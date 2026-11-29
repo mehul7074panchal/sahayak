@@ -1,5 +1,6 @@
 import type { DocType, Lang, PaymentMethod } from '../api.types';
-import { ADDRESS_CHANGE, DOC_TYPES, LANGUAGE_NAMES, NO, PAYMENT, STATUS, STOP, YES } from './synonyms';
+import { gujaratiToDevanagari } from '../speech/transliterate';
+import { ADDRESS_CHANGE, DOC_TYPES, LANGUAGE_MARKERS, LANGUAGE_NAMES, NO, PAYMENT, STATUS, STOP, YES } from './synonyms';
 
 export type Intent = 'address_change' | 'status';
 
@@ -59,6 +60,21 @@ export function detectIntent(text: string): Intent | null {
 /** A language name in any script ("हिंदी", "hindi", "હિન્દી" → hi-IN). */
 export function detectLanguageName(text: string): Lang | null {
   return firstKey(text, LANGUAGE_NAMES);
+}
+
+/**
+ * Which language the citizen is speaking, from grammar words (LANGUAGE_MARKERS), in any script.
+ * Needed in mock mode: Web Speech cannot detect the language and writes whatever it hears in the
+ * recogniser's script. Returns the clear winner, or null when unsure (ties, no markers).
+ */
+export function guessLanguage(text: string): Lang | null {
+  const folded = gujaratiToDevanagari(text);
+  const words = tokens(folded);
+  const scores = (Object.keys(LANGUAGE_MARKERS) as Lang[])
+    .map(lang => ({ lang, score: words.filter(w => LANGUAGE_MARKERS[lang].some(m => normalize(m) === w)).length }))
+    .sort((a, b) => b.score - a.score);
+  const [best, second] = scores;
+  return best.score > 0 && best.score > second.score ? best.lang : null;
 }
 
 export function isStop(text: string): boolean {

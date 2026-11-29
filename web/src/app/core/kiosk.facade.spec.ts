@@ -80,14 +80,34 @@ describe('KioskFacade (greet flow)', () => {
     expect(facade.step()).toBe('greet');
   });
 
-  it('"mujhe address badalna hai" (heard in Gujarati) → greet.ok → aadhaar', async () => {
+  it('"mujhe address badalna hai" → Hindi → greet.ok → aadhaar', async () => {
     speech.script = [heard('mujhe address badalna hai')];
     await facade.start();
     await settle();
     expect(facade.state().heard).toBe(true);
-    expect(speech.spoken).toContain('સારું, આધારમાં સરનામું બદલીએ.');
+    expect(facade.lang()).toBe('hi-IN');
+    expect(speech.spoken).toContain('ठीक है, आधार में पता बदलते हैं।');
     expect(facade.step()).toBe('aadhaar');
     expect(events()).toContain('stt_heard');
+  });
+
+  it('Hindi heard by the Gujarati recogniser switches to Hindi and moves on', async () => {
+    speech.script = [heard('મુજે એડ્રેસ બદલના હૈ')];
+    await facade.start();
+    await settle();
+    expect(facade.lang()).toBe('hi-IN');
+    expect(api.setLanguage).toHaveBeenCalledWith('s1', 'hi-IN');
+    expect(speech.spoken).toContain('ठीक है, आधार में पता बदलते हैं।');
+    expect(facade.step()).toBe('aadhaar');
+  });
+
+  it('Gujarati speech stays in Gujarati', async () => {
+    speech.script = [heard('મારે સરનામું બદલવું છે')];
+    await facade.start();
+    await settle();
+    expect(facade.lang()).toBe('gu-IN');
+    expect(api.setLanguage).not.toHaveBeenCalled();
+    expect(facade.step()).toBe('aadhaar');
   });
 
   it('language name + intent in one sentence switches and moves on', async () => {

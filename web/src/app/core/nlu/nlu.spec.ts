@@ -1,4 +1,4 @@
-import { detectIntent, detectLanguageName, docTypeFrom, isNo, isStop, isYes, normalize, paymentFrom } from './nlu';
+import { detectIntent, detectLanguageName, docTypeFrom, guessLanguage, isNo, isStop, isYes, normalize, paymentFrom } from './nlu';
 
 describe('nlu', () => {
   it('normalizes digits, punctuation, nukta and case', () => {
@@ -36,6 +36,26 @@ describe('nlu', () => {
     expect(detectLanguageName('अंग्रेज़ी')).toBe('en-IN');
     expect(detectLanguageName('मराठी')).toBe('mr-IN');
     expect(detectLanguageName('address badalna hai')).toBeNull();
+  });
+
+  describe('guessLanguage (any script)', () => {
+    it.each([
+      ['મુજે એડ્રેસ બદલના હૈ', 'hi-IN'],          // real: Hindi heard by the Gujarati recogniser
+      ['એડ્રેસ બદલના હૈ', 'hi-IN'],
+      ['मुझे आधार में पता बदलना है', 'hi-IN'],
+      ['mujhe address badalna hai', 'hi-IN'],
+      ['mera address change karna hai', 'hi-IN'],
+      ['મારે સરનામું બદલવું છે', 'gu-IN'],
+      ['मारे एड्रेस बदलवुं छे', 'gu-IN'],         // Gujarati heard by the Hindi recogniser
+      ['मला पत्ता बदलायचा आहे', 'mr-IN'],
+      ['I want to change my address', 'en-IN'],
+      ['આઈ વોન્ટ ટુ ચેન્જ માય એડ્રેસ', 'en-IN'],
+    ])('%s → %s', (text, lang) => expect(guessLanguage(text)).toBe(lang));
+
+    it('is unsure without grammar words', () => {
+      expect(guessLanguage('એડ્રેસ')).toBeNull();
+      expect(guessLanguage('address')).toBeNull();
+    });
   });
 
   it('recognises stop words', () => {
