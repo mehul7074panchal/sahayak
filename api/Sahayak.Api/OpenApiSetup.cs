@@ -82,6 +82,13 @@ public static class OpenApiSetup
 
     public static void MapSahayakOpenApi(this WebApplication app)
     {
+        // Never cache the docs: an old copy (e.g. one with a wrong server URL) must not survive a rebuild.
+        app.Use((ctx, next) =>
+        {
+            if (ctx.Request.Path.StartsWithSegments("/api/openapi") || ctx.Request.Path.StartsWithSegments("/api/swagger"))
+                ctx.Response.Headers.CacheControl = "no-store";
+            return next(ctx);
+        });
         app.MapOpenApi("/api/openapi/{documentName}.json");
         app.UseSwaggerUI(o =>
         {
