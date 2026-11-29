@@ -56,6 +56,52 @@ describe('parseAddress', () => {
     expect(parseAddress(t)).toBe('Gujarat 394210');
   });
 
+  // ---- No pincode: layouts of real Gujarat bills, with made-up names and places ----
+
+  it('electricity bill (dot-matrix, Azure): DISTRICT line ends the address, name line dropped', () => {
+    const t = [
+      'data-09 |2209999', 'PATEL RAMESHBHAI KANTILAL', 'A-12 SHANTI KUNJ SOCIETY', 'NR. RAM MANDIR K\'BAG',
+      'VILLAGE: VADODARA (M CORP+OG)', 'TALUKA: VADODARA', 'DISTRICT: VADODARA', 'COMP. GSTIN: 24AAAAA0000A1Z5', 'CONS. GSTIN:',
+      'FEB', 'APR', 'JUN', '442181',
+    ].join('\n');
+    expect(parseAddress(t)).toBe("A-12 Shanti Kunj Society, NR. Ram Mandir K'bag, Village: Vadodara (M Corp+OG), Taluka: Vadodara, District: Vadodara");
+  });
+
+  it('property tax bill (Azure reads the Gujarati label as Devanagari): lines under "નામ અને સરનામું"', () => {
+    const t = [
+      'वड़ोदरा महानगरपालिका सामान्य कर/शिक्षा उपकर गुजरात सरकारना 355141 नियम मुजब',
+      'डर लखवाने प्रथम पात्र व्यक्तिनुं नाम खने सरनाभुंः', 'PATEL RAMESHBHAI KANTILAL', 'SHRI SHANTI KUNJ SOC. BLK 12-A',
+      'FATEHGUNJ BARODA', 'इजन हारनु नाम:', 'SHRI SURESH PATEL',
+    ].join('\n');
+    expect(parseAddress(t)).toBe('Shri Shanti Kunj Soc. Blk 12-A, Fatehgunj Baroda');
+  });
+
+  it('MSEDCL bill (Marathi, Azure): pincode line under the account holders; codes and labels skipped', () => {
+    const t = [
+      'महावितरण', 'महाराष्ट्र राज्य विद्युत वितरण कंपनी मर्यादित', 'CIN:U40109MH2005SGC999999', 'ग्राहक क्रमांक : 000000000000',
+      'मोबाईल/ईमेल :91xxxxxx00', 'Suresh Kumar Patil and Asha Suresh Patil', 'Tower-4C;Flat no-1203 ; Survey No-12 Part; PANVEL RAIGAD Kharghar 410210',
+    ].join('\n');
+    expect(parseAddress(t)).toBe('Tower-4C, Flat no-1203, Survey No-12 Part, Panvel Raigad Kharghar 410210');
+  });
+
+  it('Tesseract glues the next column after the pincode: cut it', () => {
+    expect(parseAddress('Tower-4C;Flat no-1203 ;Survey No-12 Part; PANVEL RAIGAD Kharghar 410210 JIE રુ : 2060.00'))
+      .toBe('Tower-4C, Flat no-1203, Survey No-12 Part, Panvel Raigad Kharghar 410210');
+  });
+
+  it('a place after the pincode is kept', () => {
+    expect(parseAddress('Plot 14, Shanti Nagar Society, Udhna\nSurat 394210, Gujarat')).toBe('Plot 14, Shanti Nagar Society, Udhna, Surat 394210, Gujarat');
+  });
+
+  it('a table of months and a number is not an address', () => {
+    expect(parseAddress('FEB\nAPR\nJUN\n442181')).toBeNull();
+  });
+
+  it('a long paragraph with a 6-digit number is not an address', () => {
+    const t = 'वड़ो621 महानगरपालिका सामान्य हर/शिक्षा उपकर श्री गुजरात प्रोविन्सियल म्युनिसिपल कॉर्पोरेशन एक्ट नी कलम 355141 मुजब';
+    expect(parseAddress(t)).toBeNull();
+  });
+
   it('no pincode → null', () => {
     expect(parseAddress('Navrang Vij Seva\nElectricity Bill\nUdhna, Surat')).toBeNull();
     expect(parseAddress('')).toBeNull();

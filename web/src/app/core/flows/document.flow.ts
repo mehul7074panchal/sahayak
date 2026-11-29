@@ -193,7 +193,7 @@ export class DocumentFlow {
         this.store.documentRead(address, type);   // → confirm
         return;
       }
-      this.events.log('ocr_failed', { reason: 'no-pincode', ms: r.ms, docType: type, via });
+      this.events.log('ocr_failed', { reason: 'no-address', ms: r.ms, docType: type, via });
     } catch (e) {
       if (run !== this.run) return;
       this.events.log('ocr_failed', { reason: e instanceof OcrError ? e.reason : 'engine', docType: type, via });
