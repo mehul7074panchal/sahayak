@@ -1,6 +1,7 @@
 // Generates the demo images used by the kiosk's "Use sample" buttons (FAKE DATA ONLY):
 //   demo-aadhaar.png  card marked "SAMPLE — NOT A REAL AADHAAR" with the demo identity QR
 //   demo-slip.png     printed slip whose QR is the seeded request SHY-000001 (resume demo, M7)
+//   demo-slip-pending.png  pay-later slip, QR SHY-000002 (fee pending: resume → pay)
 //   demo-electricity-bill.png  printed bill from a fictional utility (OCR demo, M5)
 // Writes to web/public/samples/ (served by the app) and samples/ (for printing).
 // Every QR is decoded again with jsQR (the same library the kiosk uses) before writing.
@@ -27,7 +28,8 @@ const NAVY = '#0A2A5E', YELLOW = '#FFC629', RED = '#D93A3A', MUTED = '#3B4A63', 
 
 // Exactly the payload MockUidaiService accepts (DEVELOPMENT.md §6). Fake person, fake numbers.
 const AADHAAR_PAYLOAD = JSON.stringify({ t: 'SAHAYAK_DEMO', name: 'Ramesh Kumar', uid: '999911111234', mobile: '9999907890' });
-const SLIP_PAYLOAD = 'SHY-000001';
+const SLIP_PAYLOAD = 'SHY-000001';           // seeded: submitted
+const PENDING_SLIP_PAYLOAD = 'SHY-000002';   // seeded: pay later, fee pending (reset on every API start)
 
 async function qrImage(text, size) {
   const png = await QRCode.toBuffer(text, { errorCorrectionLevel: 'M', margin: 2, width: size, color: { dark: NAVY, light: '#FFFFFF' } });
@@ -101,7 +103,7 @@ async function makeAadhaar() {
   return c;
 }
 
-async function makeSlip() {
+async function makeSlip(requestNo = SLIP_PAYLOAD, status = 'Submitted', next = 'Show this QR at any Sahayak kiosk') {
   const W = 620, H = 860;
   const c = createCanvas(W, H);
   const ctx = c.getContext('2d');
@@ -126,7 +128,7 @@ async function makeSlip() {
   ctx.fillText('SAMPLE', 486, 81);
   ctx.textAlign = 'left';
 
-  const rows = [['Request no.', 'SHY-000001'], ['Task', 'Aadhaar address change'], ['Status', 'Submitted'], ['Time', '7–10 days']];
+  const rows = [['Request no.', requestNo], ['Task', 'Aadhaar address change'], ['Status', status], ['Time', '7–10 days']];
   rows.forEach(([k, v], i) => {
     const y = 160 + i * 56;
     ctx.fillStyle = MUTED; ctx.font = '26px "Noto Sans"'; ctx.fillText(k, 48, y);
@@ -135,12 +137,12 @@ async function makeSlip() {
   ctx.fillStyle = LINE;
   ctx.fillRect(48, 390, W - 96, 3);
 
-  const qr = await qrImage(SLIP_PAYLOAD, 330);
+  const qr = await qrImage(requestNo, 330);
   ctx.drawImage(qr, (W - 330) / 2, 420, 330, 330);
   ctx.fillStyle = MUTED;
   ctx.font = '24px "Noto Sans"';
   ctx.textAlign = 'center';
-  ctx.fillText('Show this QR at any Sahayak kiosk', W / 2, 790);
+  ctx.fillText(next, W / 2, 790);
   return c;
 }
 
@@ -221,7 +223,8 @@ function verify(canvas, expected, name) {
 
 for (const [name, make, payload] of [
   ['demo-aadhaar.png', makeAadhaar, AADHAAR_PAYLOAD],
-  ['demo-slip.png', makeSlip, SLIP_PAYLOAD],
+  ['demo-slip.png', () => makeSlip(), SLIP_PAYLOAD],
+  ['demo-slip-pending.png', () => makeSlip(PENDING_SLIP_PAYLOAD, 'Fee pending', 'Show this QR at any Sahayak kiosk to pay'), PENDING_SLIP_PAYLOAD],
   ['demo-electricity-bill.png', makeBill, null],
 ]) {
   const canvas = await make();

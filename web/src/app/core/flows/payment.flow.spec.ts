@@ -131,7 +131,11 @@ describe('Payment, done screen and slip', () => {
     expect(events()).toContain('slip_printed');
     expect(facade.slipQr()).toMatch(/^data:image\/png/);
     await advance(30_100);
+    expect(facade.thanking()).toBe(true);                    // goodbye first
+    expect(speech.spoken).toContain(facade.t('common.thanks'));
+    await advance(1600);
     expect(facade.step()).toBe('idle');
+    expect(facade.thanking()).toBe(false);
     expect(print).toHaveBeenCalledTimes(1);
   });
 
@@ -141,6 +145,8 @@ describe('Payment, done screen and slip', () => {
     await settle();
     facade.finishSlip();
     await settle();
+    expect(speech.spoken.at(-1)).toBe('धन्यवाद! सहायक इस्तेमाल करने के लिए शुक्रिया। आपका दिन शुभ हो।');
+    await advance(1600);
     expect(facade.step()).toBe('idle');
     expect(events()).not.toContain('session_cancelled');
   });

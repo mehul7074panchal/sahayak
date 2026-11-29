@@ -70,6 +70,9 @@ import { CameraView } from '../shared/camera-view';
           }
           <div class="flex w-[300px] flex-col gap-3">
             <ng-container *ngTemplateOutlet="sample" />
+            <!-- A pay-later slip (fee pending): shows resume → pay → submitted -->
+            <button type="button" (click)="facade.useSampleSlip('pending')" data-testid="use-sample-slip-pending" [disabled]="facade.resumePhase() === 'loading'"
+                    class="min-h-[52px] rounded-xl border-2 border-navy bg-transparent px-5 text-[17px] font-bold text-navy">{{ facade.t('resume.useSamplePending') }}</button>
             <div class="text-[16px] text-ink-muted">{{ facade.t('resume.sayNumber') }}</div>
           </div>
         </div>

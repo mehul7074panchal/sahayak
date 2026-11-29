@@ -11,7 +11,8 @@ import { confirmReply } from '../nlu/nlu';
 import { QrScannerService } from '../qr/qr-scanner.service';
 import { StepId, toApiStep } from '../steps';
 
-export const SAMPLE_SLIP_URL = '/samples/demo-slip.png';
+export const SAMPLE_SLIP_URL = '/samples/demo-slip.png';                  // SHY-000001: submitted
+export const SAMPLE_PENDING_SLIP_URL = '/samples/demo-slip-pending.png';  // SHY-000002: fee pending (pay later)
 const REQUEST_NO = /^SHY-[0-9]{6}$/;
 /** Status / cancelled screens go back to the start by themselves after this (once the status is spoken). */
 export const AUTO_CLOSE_MS = 10_000;
@@ -87,11 +88,15 @@ export class ResumeFlow {
     if (payload && run === this.run) await this.lookup(payload, 'camera', run);
   }
 
-  async useSample(): Promise<void> {
+  /** Set by the facade: say thank you, then back to idle. */
+  onDone: () => void = () => this.store.reset();
+
+  /** "Use sample": the submitted slip, or the pay-later slip (fee pending) to show resume → pay. */
+  async useSample(kind: 'submitted' | 'pending' = 'submitted'): Promise<void> {
     if (this.store.step() !== 'resume' || this.phase() === 'loading') return;
     const run = this.run;
-    this.events.log('sample_used', { what: 'slip' });
-    const payload = await this.qr.decodeImage(SAMPLE_SLIP_URL);   // same jsQR path as the camera
+    this.events.log('sample_used', { what: kind === 'pending' ? 'slip-pending' : 'slip' });
+    const payload = await this.qr.decodeImage(kind === 'pending' ? SAMPLE_PENDING_SLIP_URL : SAMPLE_SLIP_URL);   // same jsQR path as the camera
     if (payload && run === this.run) await this.lookup(payload, 'sample', run);
   }
 
@@ -152,7 +157,7 @@ export class ResumeFlow {
   private autoClose(run: number): void {
     clearTimeout(this.closeTimer);
     this.autoClosing.set(true);
-    const close = () => { if (run === this.run && !this.store.stopped()) this.store.reset(); };
+    const close = () => { if (run === this.run && !this.store.stopped()) { this.leave(); this.onDone(); } };
     this.closeTimer = setTimeout(close, AUTO_CLOSE_MS);
     void this.conversation
       .ask('resume.status', text => (confirmReply(text) === 'yes' ? true : null), { listenOnly: true, acceptSilence: true, timeoutMs: AUTO_CLOSE_MS })

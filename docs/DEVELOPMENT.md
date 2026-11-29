@@ -283,6 +283,7 @@ interface KioskState {
 - Transitions are methods (`start()`, `hear(text)`, `identityScanned(payload)`, `otpSaid(digits)`, `documentRead(text, type)`, `keepAddress()`, `correctAddress(text)`, `pay(method)`, `cashInserted(n)`, `submit()`, `resume(requestNo)`, `stop()`, `continue()`, `reset()`).
 - Each transition: update state → call the API → log events → `conversation.say(promptKey)`.
 - Progress mapping: greet=1, aadhaar/identity=2, doc/confirm=3, payment/cash/upi=4, slip=5.
+- **Goodbye**: finishing a visit ("हो गया" or the 30 s slip timeout, closing the status screen) shows a "धन्यवाद! आपका दिन शुभ हो" card with the happy avatar and says `common.thanks`, then returns to idle (a touch skips the wait). Not used for Start over, inactivity or operator resets.
 - **Inactivity reset**: no voice/touch for 90 s inside a session → "क्या आप अभी यहाँ हैं?" (any touch or answer continues); 15 s more → `session_cancelled {reason:"timeout"}` → idle. Not on idle, not on the slip (its own 30 s reset).
 - **Save for later (FR-14)**: after identity (doc, confirm, payment), "baad mein" (doc/confirm; on payment it means pay later) or "बाद में पूरा करूँगा" in the Stop overlay → `PATCH /step` → "अधूरा" slip with the request QR → idle. Resuming that slip continues at the saved step (confirm resumes at doc: the photo is never stored).
 
@@ -377,7 +378,8 @@ UI details: see UI-SPEC.md (overrides this section).
 |---|---|---|
 | `demo-aadhaar.png` | Card-like image clearly marked **"SAMPLE — NOT A REAL AADHAAR"**, name Ramesh Kumar, masked number, QR with the demo JSON (section 6) | `tools/make-samples` script (Claude Code writes it) |
 | `demo-electricity-bill.png` | Clean printed **dummy** bill from a fictional utility ("Navrang Vij Seva"): fake consumer name/number, address "Plot 14, Shanti Nagar Society, Udhna, Surat, Gujarat 394210", bill/meter/amount lines the parser must skip, marked SAMPLE — NOT A REAL BILL | `tools/make-samples` script |
-| `demo-slip.png` | A printed slip with the QR of a seeded request (`SHY-000001`) for the resume demo | script; seed that session in `Seed.cs` |
+| `demo-slip.png` | A printed slip with the QR of a seeded request (`SHY-000001`, submitted) for the resume demo | script; seed that session in `Seed.cs` |
+| `demo-slip-pending.png` | Pay-later slip, QR `SHY-000002`: seeded as **fee pending** and reset to that on every API start, so resume → pay → submitted can be demoed again and again | script; `Seed.cs` |
 
 Generate the two script-made images (committed; re-run only when the design changes):
 

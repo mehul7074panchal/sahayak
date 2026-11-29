@@ -14,7 +14,7 @@ public class RequestNumberGenerator(AppDb db)
         for (int i = 0; i < MaxAttempts; i++)
         {
             var candidate = "SHY-" + RandomNumberGenerator.GetInt32(0, 1_000_000).ToString("D6");
-            if (candidate == Seed.DemoRequestNo) continue;
+            if (Seed.DemoRequestNos.Contains(candidate)) continue;
             if (!await db.Sessions.AnyAsync(s => s.RequestNo == candidate, ct)) return candidate;
         }
         throw new InvalidOperationException("Could not generate a free request number.");

@@ -33,6 +33,9 @@ export class SlipFlow {
   readonly celebrating = signal(false);
   readonly slipQr = signal<string | null>(null);
 
+  /** Set by the facade: say thank you, then back to idle. */
+  onDone: () => void = () => this.finish();
+
   private run = 0;
   private timers: ReturnType<typeof setTimeout>[] = [];
   private printedFor: string | null = null;
@@ -127,11 +130,11 @@ export class SlipFlow {
       }, PRINT_AFTER_MS));
     }
     this.timers.push(setTimeout(() => {
-      if (run === this.run && this.store.step() === 'slip' && !this.store.stopped()) this.finish();
+      if (run === this.run && this.store.step() === 'slip' && !this.store.stopped()) this.onDone();
     }, AUTO_RESET_MS));
   }
 
-  /** "हो गया" or the 30 s timeout: back to idle (the request is already saved). */
+  /** Back to idle (the request is already saved). The facade says thank you first (onDone). */
   finish(): void {
     this.leave();
     this.reset();

@@ -24,6 +24,7 @@ import { PrintSlip } from './print-slip';
 import { PromptBand } from './prompt-band';
 import { Stage } from './stage';
 import { StillThere } from './still-there';
+import { Thanks } from './thanks';
 import { StopOverlay } from './stop-overlay';
 
 /** The citizen kiosk (Option C, UI-SPEC §1): header · avatar panel + prompt + step · captions · keys. */
@@ -31,7 +32,7 @@ import { StopOverlay } from './stop-overlay';
   selector: 'app-kiosk-shell',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    Stage, HeaderProgress, Avatar, PromptBand, CaptionStrip, BottomKeys, StopOverlay, StillThere, DevPanel, PrintSlip,
+    Stage, HeaderProgress, Avatar, PromptBand, CaptionStrip, BottomKeys, StopOverlay, StillThere, Thanks, DevPanel, PrintSlip,
     IdleStep, GreetStep, AadhaarStep, IdentityStep, DocumentStep, ConfirmStep,
     PaymentStep, CashStep, UpiStep, SubmittingStep, SlipStep, ResumeStep,
   ],
@@ -69,6 +70,9 @@ import { StopOverlay } from './stop-overlay';
         <app-caption-strip />
         <app-bottom-keys />
 
+        @if (facade.thanking()) {
+          <app-thanks />
+        }
         @if (facade.stillThereAsking()) {
           <app-still-there />
         }

@@ -21,7 +21,7 @@ public class StatsService(AppDb db)
     public async Task<StatsView> BuildAsync(DateTime? from, DateTime? to, CancellationToken ct)
     {
         // 1. Load all sessions in the range, excluding the demo session (which is not real data).
-        var sessionsQuery = db.Sessions.Where(s => s.RequestNo != Seed.DemoRequestNo);
+        var sessionsQuery = db.Sessions.Where(s => s.RequestNo != Seed.DemoRequestNo && s.RequestNo != Seed.DemoPendingRequestNo);
         // 2. Filter by date range, if provided.
         if (from is not null) sessionsQuery = sessionsQuery.Where(s => s.CreatedAt >= from);
         if (to is not null) sessionsQuery = sessionsQuery.Where(s => s.CreatedAt <= to);

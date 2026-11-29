@@ -95,6 +95,8 @@ describe('Resume, save for later, inactivity, kiosk config', () => {
     expect(facade.lang()).toBe('hi-IN');
     expect(speech.spoken).toContain('आपका अनुरोध जमा है और जाँच में है। 7 से 10 दिन में पूरा होगा।');
     facade.resumeDone(); await settle();
+    expect(speech.spoken).toContain('धन्यवाद! सहायक इस्तेमाल करने के लिए शुक्रिया। आपका दिन शुभ हो।');
+    await vi.advanceTimersByTimeAsync(1600); await settle();
     expect(facade.step()).toBe('idle');
   });
 
@@ -104,6 +106,8 @@ describe('Resume, save for later, inactivity, kiosk config', () => {
     await vi.advanceTimersByTimeAsync(AUTO_CLOSE_MS - 1000); await settle();
     expect(facade.step()).toBe('resume');
     await vi.advanceTimersByTimeAsync(1100); await settle();
+    expect(facade.thanking()).toBe(true);
+    await vi.advanceTimersByTimeAsync(1600); await settle();
     expect(facade.step()).toBe('idle');
   });
 
@@ -112,6 +116,25 @@ describe('Resume, save for later, inactivity, kiosk config', () => {
     facade.openResume(); await settle();
     speech.script = [heard('ठीक है')];
     facade.useSampleSlip(); await settle(80);
+    await vi.advanceTimersByTimeAsync(1600); await settle();
+    expect(facade.step()).toBe('idle');
+  });
+
+  it('"Sample slip (fee pending)" decodes the pay-later sample and goes to payment', async () => {
+    qr.decodeImage.mockResolvedValueOnce('SHY-000002');
+    api['sessionByRequestNo'].mockResolvedValue(found({ requestNo: 'SHY-000002', status: 'paymentPending', step: 'slip', finalAddress: 'x' }));
+    facade.openResume(); await settle();
+    facade.useSampleSlip('pending'); await settle();
+    expect(qr.decodeImage).toHaveBeenCalledWith('/samples/demo-slip-pending.png');
+    expect(api['sessionByRequestNo']).toHaveBeenCalledWith('SHY-000002');
+    expect(facade.step()).toBe('payment');
+  });
+
+  it('a touch on the thank-you card goes to the start at once', async () => {
+    await resumeWith(found({ status: 'submitted' }));
+    facade.resumeDone(); await settle();
+    expect(facade.thanking()).toBe(true);
+    facade.endFarewell(); await settle();
     expect(facade.step()).toBe('idle');
   });
 

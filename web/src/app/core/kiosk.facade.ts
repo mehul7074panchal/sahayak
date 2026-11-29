@@ -1,4 +1,4 @@
-import { Injectable, computed, effect, inject, untracked } from '@angular/core';
+import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 import { Router } from '@angular/router';
 import { translate, type Params, type PromptKey } from '../i18n';
 import { ApiService } from './api.service';
@@ -74,7 +74,7 @@ export class KioskFacade {
   readonly avatarState = computed<AvatarState>(() => {
     if (this.store.stopped()) return 'idle';
     const voice = this.store.voice();
-    return this.slip.celebrating() && voice !== 'speaking' ? 'happy' : voice;
+    return (this.slip.celebrating() || this.thanking()) && voice !== 'speaking' ? 'happy' : voice;
   });
 
   /** Helper line: on by flag, hidden when the kiosk already speaks English. */
@@ -104,6 +104,8 @@ export class KioskFacade {
   readonly resumePhase = this.resume.phase;
   readonly resumed = this.resume.found;
   readonly resumeAutoClosing = this.resume.autoClosing;
+  /** The thank-you card at the very end (before going back to idle). */
+  readonly thanking = signal(false);
   readonly canSaveForLater = computed(() => this.resume.canSave());
   readonly stillThereAsking = this.inactivity.asking;
 
@@ -116,6 +118,9 @@ export class KioskFacade {
   constructor() {
     // A stop word on any step pauses everything, same as the Stop key.
     this.conversation.onStopWord = () => this.stop('voice');
+    // Finishing (slip done / timeout, status screen closed): thank the citizen, then idle.
+    this.slip.onDone = () => void this.farewell();
+    this.resume.onDone = () => void this.farewell();
     // "baad mein" after identity saves the request for later (on the payment screen it means "pay later").
     this.conversation.onLaterWord = () => {
       if (this.store.step() === 'payment' || !this.resume.canSave()) return false;
@@ -203,7 +208,7 @@ export class KioskFacade {
   insertNote(amount: number) { this.payment.insertNote(amount); }
   retrySubmit() { this.slip.retry(); }
   /** "हो गया" on the slip. */
-  finishSlip() { this.slip.finish(); }
+  finishSlip() { void this.farewell(); }
 
   openResume() { this.store.openResume(); }
 
@@ -250,14 +255,14 @@ export class KioskFacade {
   }
 
   // ---- Resume ----
-  useSampleSlip() { void this.resume.useSample(); }
+  useSampleSlip(kind: 'submitted' | 'pending' = 'submitted') { void this.resume.useSample(kind); }
   retryResume() { this.resume.retry(); }
   /** "ठीक है (10 सेकंड)" while the status screen counts down, else plain "ठीक है". */
   readonly autoCloseLabel = computed(() =>
     this.resume.autoClosing() ? this.t('resume.okIn', { s: 10 }) : this.t('resume.ok'));
 
   /** "ठीक है" on the status screen: nothing to continue, back to idle. */
-  resumeDone() { this.resetToIdle(); }
+  resumeDone() { void this.farewell(); }
   /** Cancelled request: start a new task. */
   async resumeNewTask() { this.resetToIdle(); await this.start(); }
   /** "हाँ, जारी रखें" on the are-you-there question. */
@@ -292,6 +297,28 @@ export class KioskFacade {
       this.events.log('operator_reset');
       this.events.log('session_cancelled', { reason: 'operator' });
     }
+    this.resetToIdle();
+  }
+
+  /**
+   * The end of a visit: "धन्यवाद! … आपका दिन शुभ हो।" with the happy avatar, so the citizen knows it is all
+   * done, then back to the start. A touch on the card skips the wait. Not used for Start over or timeouts.
+   */
+  async farewell(): Promise<void> {
+    if (this.thanking()) return;
+    this.leaveAll('idle');
+    this.camera.stop();
+    this.thanking.set(true);
+    const visit = this.store.state().session?.id;
+    await this.conversation.say('common.thanks');
+    await new Promise(r => setTimeout(r, 1500));
+    if (this.thanking() && this.store.state().session?.id === visit) this.endFarewell();
+  }
+
+  /** Touch on the thank-you card, or the farewell finished. */
+  endFarewell(): void {
+    if (!this.thanking()) return;
+    this.thanking.set(false);
     this.resetToIdle();
   }
 
