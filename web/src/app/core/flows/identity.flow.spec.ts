@@ -6,7 +6,7 @@ import { SessionView } from '../api.types';
 import { CameraService, CameraState } from '../camera/camera.service';
 import { CaptionsService } from '../captions.service';
 import { KioskFacade } from '../kiosk.facade';
-import { classifyQr } from './identity.flow';
+import { OTP_SHOW_MS, classifyQr } from './identity.flow';
 import { QrScannerService } from '../qr/qr-scanner.service';
 import { OCR_PROVIDER } from '../ocr/ocr-provider';
 import { SPEECH_PROVIDER, SpeechProvider, SpeechState, SttResult } from '../speech/speech-provider';
@@ -165,6 +165,14 @@ describe('Identity steps (aadhaar + OTP)', () => {
       vi.advanceTimersByTime(1000);
       await settle();
       expect(api['verifyOtp']).toHaveBeenCalledWith('s1', '482913');
+      expect(facade.otpStatus()).toBe('checking');           // digits on screen, "checking…"
+      expect(facade.state().otp).toBe('482913');
+      expect(facade.step()).toBe('identity');
+      await vi.advanceTimersByTimeAsync(OTP_SHOW_MS); await settle();
+      expect(facade.otpStatus()).toBe('verified');
+      expect(speech.spoken).toContain(facade.t('identity.otpVerified'));
+      expect(facade.step()).toBe('identity');                // still showing "✓ OTP सही है"
+      await vi.advanceTimersByTimeAsync(1600); await settle();
       expect(facade.step()).toBe('doc');
       // no digits of the OTP in any event
       expect(JSON.stringify(events())).not.toMatch(/482913|char aath/);
@@ -177,6 +185,7 @@ describe('Identity steps (aadhaar + OTP)', () => {
       await settle(80);
       expect(speech.spoken).toContain(facade.t('identity.otpMore'));
       expect(api['verifyOtp']).toHaveBeenCalledWith('s1', '482913');
+      expect(speech.spoken).not.toContain('482913');            // never read aloud
     });
 
     it('keypad works (voice off once typing starts)', async () => {
@@ -189,6 +198,7 @@ describe('Identity steps (aadhaar + OTP)', () => {
       for (const d of '13') facade.otpKey(d);
       await settle();
       expect(api['verifyOtp']).toHaveBeenCalledWith('s1', '482913');
+      await vi.advanceTimersByTimeAsync(OTP_SHOW_MS + 1600); await settle();
       expect(facade.step()).toBe('doc');
     });
 
@@ -200,6 +210,7 @@ describe('Identity steps (aadhaar + OTP)', () => {
       expect(facade.tapMode()).toBe(true);
       for (const d of '482913') facade.otpKey(d);
       await settle();
+      await vi.advanceTimersByTimeAsync(OTP_SHOW_MS + 1600); await settle();
       expect(facade.step()).toBe('doc');
       expect(facade.tapMode()).toBe(false);                     // voice is back on the doc step
       expect(speech.spoken).toContain(facade.t('doc.place'));

@@ -14,7 +14,9 @@ const MAX_RETRY_HINTS = 3;
 const FINGER_AUTO_MS = 3000;       // mock fingerprint confirms itself
 const SHOW_RESULT_MS = 1500;
 const MAX_VOICE_OTP_TRIES = 3;
-const OTP_LISTEN_MS = 15_000;     // six digits with pauses take longer than one phrase
+const OTP_LISTEN_MS = 15_000;
+export const OTP_SHOW_MS = 2000;      // the 6 digits stay on screen ("checking…") at least this long
+const OTP_VERIFIED_MS = 1500;         // then "✓ OTP सही है" before the next screen     // six digits with pauses take longer than one phrase
 
 /** What the Aadhaar screen shows besides the camera. */
 export type ScanHint = null | 'retry' | 'help' | 'demoOnly';
@@ -56,6 +58,8 @@ export class IdentityFlow {
   readonly scanHint = signal<ScanHint>(null);
   /** Keypad replaces the fingerprint tile once the finger is confirmed. */
   readonly keypadVisible = signal(false);
+  /** OTP card status line: typing/listening → checking (spinner) → verified (green). */
+  readonly otpStatus = signal<'entering' | 'checking' | 'verified'>('entering');
 
   private run = 0;
   private scan?: AbortController;
@@ -185,6 +189,7 @@ export class IdentityFlow {
   enterIdentity(): void {
     const run = this.run;
     this.voiceOff = false;
+    this.otpStatus.set('entering');
     if (this.store.state().finger) {
       this.keypadVisible.set(true);
       void this.askOtp(run, 0);
@@ -258,16 +263,26 @@ export class IdentityFlow {
     if (!session) { await this.conversation.say('common.callOperator'); return; }
     this.busy = true;
     this.conversation.abort();
+    // Let the citizen see their 6 digits while we check (never read aloud: people nearby could hear).
+    this.otpStatus.set('checking');
+    const shownAt = Date.now();
     try {
       await this.api.verifyOtp(session.id, otp);   // the only place the OTP is sent; never in events
     } catch {
       this.busy = false;
+      this.otpStatus.set('entering');
       if (run !== this.run) return;
       this.store.otpClear();
       await this.conversation.say('identity.otpWrong');
       if (!this.voiceOff) void this.askOtp(run, 0);
       return;
     }
+    await sleep(Math.max(0, OTP_SHOW_MS - (Date.now() - shownAt)));
+    if (run !== this.run) { this.busy = false; return; }
+    this.otpStatus.set('verified');
+    const verifiedAt = Date.now();
+    await this.conversation.say('identity.otpVerified');
+    await sleep(Math.max(500, OTP_VERIFIED_MS - (Date.now() - verifiedAt)));
     this.busy = false;
     if (run === this.run && !this.store.stopped()) this.store.goTo('doc');
   }

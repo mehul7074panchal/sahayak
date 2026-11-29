@@ -85,6 +85,7 @@ export class KioskFacade {
   readonly cameraStream = this.identity.cameraStream;
   readonly scanHint = this.identity.scanHint;
   readonly keypadVisible = this.identity.keypadVisible;
+  readonly otpStatus = this.identity.otpStatus;
 
   // Document + confirm steps
   readonly docPhase = this.document.docPhase;

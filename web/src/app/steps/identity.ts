@@ -32,14 +32,34 @@ import { Keypad } from '../shared/keypad';
       <div class="flex gap-2" data-testid="otp-boxes">
         @for (d of boxes(); track $index) {
           <div class="flex h-[60px] w-[46px] items-center justify-center rounded-[10px] border-2 text-[28px] font-bold"
-               [class.border-navy]="!!d" [class.border-line]="!d">{{ d }}</div>
+               [class.border-ok]="verified()" [class.text-ok-text]="verified()"
+               [class.border-navy]="!!d && !verified()" [class.border-line]="!d">{{ d }}</div>
         }
       </div>
-      <div class="text-[15px] text-ink-muted">{{ facade.t('identity.otpHint') }}</div>
+      @switch (facade.otpStatus()) {
+        @case ('checking') {
+          <div class="flex items-center gap-2 text-[17px] font-bold" data-testid="otp-checking">
+            <span class="spin box-border h-5 w-5 rounded-full border-[3px] border-line border-t-navy"></span>
+            {{ facade.t('identity.otpChecking') }}
+          </div>
+        }
+        @case ('verified') {
+          <div class="flex items-center gap-2 text-[19px] font-bold text-ok-text" data-testid="otp-verified">
+            <span class="flex h-7 w-7 items-center justify-center rounded-full bg-ok text-[16px] text-white">✓</span>
+            {{ facade.t('identity.otpOk') }}
+          </div>
+        }
+        @default { <div class="text-[15px] text-ink-muted">{{ facade.t('identity.otpHint') }}</div> }
+      }
     </div>
+  `,
+  styles: `
+    @keyframes spin { to { transform: rotate(360deg) } }
+    .spin { animation: spin 0.9s linear infinite; }
   `,
 })
 export class IdentityStep {
+  protected readonly verified = computed(() => this.facade.otpStatus() === 'verified');
   protected readonly facade = inject(KioskFacade);
   protected readonly finger = computed(() => this.facade.state().finger);
   /** Masked mobile from the API, never the full number. */
