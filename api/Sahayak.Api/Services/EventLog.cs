@@ -29,14 +29,15 @@ public static class EventTypes
     public const string SlipPrinted = "slip_printed";
     public const string SessionResumed = "session_resumed";
     public const string SessionCancelled = "session_cancelled";
-    public const string OperatorReset = "operator_reset";       // an operator had to reset the kiosk for this citizen
+    public const string OperatorReset = "operator_reset";
+    public const string CameraUnavailable = "camera_unavailable"; // no camera / permission denied (detail: reason)       // an operator had to reset the kiosk for this citizen
 
     public static readonly IReadOnlySet<string> All = new HashSet<string>(StringComparer.Ordinal)
     {
         SessionStarted, StepStarted, StepDone, LanguageSwitched, SttHeard, SttMisheard, SilenceTimeout,
         TapFallback, StopSaid, RepeatPressed, QrScanned, SampleUsed, OcrDone, OcrFailed, AddressCorrected,
         AddressUnverified, PaymentUpi, PaymentCash, PaymentLater, SlipPrinted, SessionResumed, SessionCancelled,
-        OperatorReset,
+        OperatorReset, CameraUnavailable,
     };
 }
 

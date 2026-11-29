@@ -1,0 +1,240 @@
+import { HttpErrorResponse } from '@angular/common/http';
+import { Injectable, inject, signal } from '@angular/core';
+import { ApiService } from '../api.service';
+import { CameraService } from '../camera/camera.service';
+import { ConversationService } from '../conversation.service';
+import { EventsService } from '../events.service';
+import { KioskStore } from '../kiosk.store';
+import { parseDigits } from '../nlu/digits';
+import { QrScannerService } from '../qr/qr-scanner.service';
+
+export const SAMPLE_AADHAAR_URL = '/samples/demo-aadhaar.png';
+const RETRY_AFTER_MS = 10_000;     // no QR for 10 s → "hold the card straight, in good light"
+const MAX_RETRY_HINTS = 3;
+const FINGER_AUTO_MS = 3000;       // mock fingerprint confirms itself
+const SHOW_RESULT_MS = 1500;
+const MAX_VOICE_OTP_TRIES = 3;
+
+/** What the Aadhaar screen shows besides the camera. */
+export type ScanHint = null | 'retry' | 'help';
+
+const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
+
+/**
+ * Steps 'aadhaar' (QR scan → masked identity) and 'identity' (mock fingerprint → OTP).
+ * Used only by KioskFacade. Every step-scoped resource (camera, scan loop, timers) is released in
+ * leave(), which the facade calls on any step change, stop or start over.
+ */
+@Injectable({ providedIn: 'root' })
+export class IdentityFlow {
+  private readonly store = inject(KioskStore);
+  private readonly api = inject(ApiService);
+  private readonly events = inject(EventsService);
+  private readonly conversation = inject(ConversationService);
+  private readonly camera = inject(CameraService);
+  private readonly qr = inject(QrScannerService);
+
+  readonly cameraState = this.camera.state;
+  readonly cameraStream = this.camera.stream;
+  readonly scanHint = signal<ScanHint>(null);
+  /** Keypad replaces the fingerprint tile once the finger is confirmed. */
+  readonly keypadVisible = signal(false);
+
+  private run = 0;
+  private video: HTMLVideoElement | null = null;
+  private scan?: AbortController;
+  private timers: ReturnType<typeof setTimeout>[] = [];
+  private busy = false;       // an identity / OTP request is in flight
+  private voiceOff = false;   // citizen started typing, or voice tries used up
+
+  // ---------------------------------------------------------------- lifecycle
+
+  leave(): void {
+    this.run++;
+    this.scan?.abort();
+    this.scan = undefined;
+    this.timers.forEach(clearTimeout);
+    this.timers = [];
+    this.camera.stop();
+    this.busy = false;
+  }
+
+  attachVideo(el: HTMLVideoElement | null): void {
+    this.video = el;
+  }
+
+  // ---------------------------------------------------------------- aadhaar
+
+  async enterAadhaar(): Promise<void> {
+    const run = this.run;
+    this.scanHint.set(null);
+    if (this.store.state().scanned) {   // resumed after Stop: identity already found
+      await this.finishAadhaar(run);
+      return;
+    }
+    void this.conversation.say('aadhaar.place');
+    const state = await this.camera.start();
+    if (run !== this.run) { this.camera.stop(); return; }
+
+    if (state === 'denied' || state === 'no-camera') {
+      this.events.log('camera_unavailable', { reason: state });
+      await this.conversation.say('aadhaar.noCamera');
+      return;
+    }
+    this.scanLoop(run);
+  }
+
+  async useSample(): Promise<void> {
+    if (this.store.step() !== 'aadhaar' || this.store.state().scanned || this.busy) return;
+    const run = this.run;
+    this.events.log('sample_used', { what: 'aadhaar' });
+    const payload = await this.qr.decodeImage(SAMPLE_AADHAAR_URL);   // same jsQR path as the camera
+    if (run !== this.run) return;
+    if (payload) await this.handleQr(payload, 'sample', run);
+  }
+
+  private scanLoop(run: number): void {
+    this.scan?.abort();
+    const scan = (this.scan = new AbortController());
+    let hints = 0;
+    const hint = () => {
+      if (run !== this.run || scan.signal.aborted) return;
+      hints++;
+      if (hints < MAX_RETRY_HINTS) {
+        this.scanHint.set('retry');
+        void this.conversation.say('common.cameraRetry');
+        this.timers.push(setTimeout(hint, RETRY_AFTER_MS));
+      } else {
+        this.scanHint.set('help');   // keep scanning; sample button + operator line stay on screen
+        void this.conversation.say('common.cameraRetry').then(() => { if (run === this.run) void this.conversation.say('common.callOperator'); });
+      }
+    };
+    this.timers.push(setTimeout(hint, RETRY_AFTER_MS));
+
+    void this.qr.scanVideo(() => (this.video?.isConnected ? this.video : null), scan.signal).then(payload => {
+      if (payload && run === this.run) void this.handleQr(payload, 'camera', run);
+    });
+  }
+
+  private async handleQr(payload: string, via: 'camera' | 'sample', run: number): Promise<void> {
+    if (this.busy) return;
+    this.busy = true;
+    this.scan?.abort();
+    this.timers.forEach(clearTimeout);
+    this.events.log('qr_scanned', { via });   // never the payload: it holds the full (demo) number
+
+    const session = this.store.state().session;
+    if (!session) {
+      this.busy = false;
+      await this.conversation.say('common.callOperator');
+      return;
+    }
+    try {
+      this.store.identityFound(await this.api.identity(session.id, payload));
+    } catch (e) {
+      this.busy = false;
+      if (run !== this.run) return;
+      const unreadable = e instanceof HttpErrorResponse && e.status === 422;
+      await this.conversation.say(unreadable ? 'aadhaar.unreadable' : 'common.callOperator');
+      if (run === this.run && via === 'camera' && this.camera.state() === 'live') this.scanLoop(run);
+      return;
+    }
+    this.busy = false;
+    if (run !== this.run) return;
+    this.camera.stop();                       // light off as soon as the card is read
+    this.scanHint.set(null);
+    await this.finishAadhaar(run);
+  }
+
+  private async finishAadhaar(run: number): Promise<void> {
+    await this.conversation.say('aadhaar.found');
+    await sleep(SHOW_RESULT_MS);
+    if (run === this.run && !this.store.stopped()) this.store.goTo('identity');
+  }
+
+  // ---------------------------------------------------------------- identity
+
+  enterIdentity(): void {
+    const run = this.run;
+    this.voiceOff = false;
+    if (this.store.state().finger) {
+      this.keypadVisible.set(true);
+      void this.askOtp(run, 0);
+      return;
+    }
+    this.keypadVisible.set(false);
+    void this.conversation.say('identity.finger');
+    this.timers.push(setTimeout(() => this.fingerPlaced('auto'), FINGER_AUTO_MS));
+  }
+
+  /** Fingerprint tile tapped, or the mock auto-confirm fired. */
+  fingerPlaced(via: 'tap' | 'auto'): void {
+    if (this.store.step() !== 'identity' || this.store.state().finger) return;
+    const run = this.run;
+    this.store.fingerPlaced();
+    this.events.log('step_started', { part: 'otp', finger: via });
+    this.timers.push(setTimeout(() => {
+      if (run !== this.run) return;
+      this.keypadVisible.set(true);
+      void this.askOtp(run, 0);
+    }, 900));
+  }
+
+  /** Keypad digit. Typing ends voice input for this step (keypad only from now on). */
+  otpKey(digit: string): void {
+    if (!this.keypadVisible() || this.busy) return;
+    this.stopVoice();
+    this.store.otpAppend(digit);
+    if (this.store.state().otp.length === 6) void this.verifyOtp(this.run);
+  }
+
+  otpBackspace(): void { this.stopVoice(); this.store.otpBackspace(); }
+
+  otpClear(): void { this.stopVoice(); this.store.otpClear(); }
+
+  private stopVoice(): void {
+    if (!this.voiceOff) {
+      this.voiceOff = true;
+      this.conversation.abort();
+    }
+  }
+
+  /** Ask by voice; partial answers keep filling the boxes. At most 3 tries, then keypad only. */
+  private async askOtp(run: number, tries: number): Promise<void> {
+    while (run === this.run && !this.voiceOff && this.store.state().otp.length < 6) {
+      if (tries >= MAX_VOICE_OTP_TRIES) {
+        this.voiceOff = true;
+        await this.conversation.say('identity.otpType');
+        return;
+      }
+      tries++;
+      const key = this.store.state().otp.length ? 'identity.otpMore' : 'identity.otp';
+      const out = await this.conversation.ask(key, text => parseDigits(text) || null, { private: true });
+      if (run !== this.run || this.voiceOff) return;
+      if (out.kind !== 'ok') return;   // tap mode / stop / aborted: the keypad carries on
+      this.store.otpAppend(out.value);
+    }
+    if (run === this.run && this.store.state().otp.length === 6) await this.verifyOtp(run);
+  }
+
+  private async verifyOtp(run: number): Promise<void> {
+    const session = this.store.state().session;
+    const otp = this.store.state().otp;
+    if (this.busy || otp.length !== 6) return;
+    if (!session) { await this.conversation.say('common.callOperator'); return; }
+    this.busy = true;
+    this.conversation.abort();
+    try {
+      await this.api.verifyOtp(session.id, otp);   // the only place the OTP is sent; never in events
+    } catch {
+      this.busy = false;
+      if (run !== this.run) return;
+      this.store.otpClear();
+      await this.conversation.say('identity.otpWrong');
+      if (!this.voiceOff) void this.askOtp(run, 0);
+      return;
+    }
+    this.busy = false;
+    if (run === this.run && !this.store.stopped()) this.store.goTo('doc');
+  }
+}

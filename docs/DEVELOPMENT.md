@@ -179,7 +179,7 @@ public class SessionEvent {                               // append-only audit l
 }
 ```
 
-Event types (strings, keep exactly these so stats work): `session_started`, `step_started`, `step_done`, `language_switched`, `stt_heard`, `stt_misheard`, `silence_timeout`, `tap_fallback`, `stop_said`, `repeat_pressed`, `qr_scanned`, `sample_used`, `ocr_done`, `ocr_failed`, `address_corrected`, `address_unverified`, `payment_upi`, `payment_cash`, `payment_later`, `slip_printed`, `session_resumed`, `session_cancelled`, `operator_reset` (an operator had to reset the kiosk; counts against "without help").
+Event types (strings, keep exactly these so stats work): `session_started`, `step_started`, `step_done`, `language_switched`, `stt_heard`, `stt_misheard`, `silence_timeout`, `tap_fallback`, `stop_said`, `repeat_pressed`, `qr_scanned`, `sample_used`, `ocr_done`, `ocr_failed`, `address_corrected`, `address_unverified`, `payment_upi`, `payment_cash`, `payment_later`, `slip_printed`, `session_resumed`, `session_cancelled`, `operator_reset` (an operator had to reset the kiosk; counts against "without help"), `camera_unavailable` (no camera / permission denied; detail `{reason}`).
 
 ---
 
@@ -356,7 +356,7 @@ UI details: see UI-SPEC.md (overrides this section).
 
 ### 7.9 Events from the client
 
-`events.service.ts` posts to `/api/sessions/{id}/events` (fire-and-forget) for: `stt_heard`, `stt_misheard`, `silence_timeout`, `tap_fallback`, `stop_said`, `repeat_pressed`, `session_cancelled` (Start over), `sample_used`, `qr_scanned`, `ocr_done`, `ocr_failed`. Server-side endpoints log the rest.
+`events.service.ts` posts to `/api/sessions/{id}/events` (fire-and-forget) for: `stt_heard`, `stt_misheard`, `silence_timeout`, `tap_fallback`, `stop_said`, `repeat_pressed`, `session_cancelled` (Start over), `sample_used`, `qr_scanned`, `ocr_done`, `ocr_failed`, `camera_unavailable`. On the OTP step `stt_heard`/`stt_misheard` carry no text (only confidence), and the server drops OTP-step details anyway. Server-side endpoints log the rest.
 
 ### 7.10 Operator pages
 
@@ -373,6 +373,14 @@ UI details: see UI-SPEC.md (overrides this section).
 | `demo-aadhaar.png` | Card-like image clearly marked **"SAMPLE — NOT A REAL AADHAAR"**, name Ramesh Kumar, masked number, QR with the demo JSON (section 6) | `tools/make-samples` script (Claude Code writes it) |
 | `demo-electricity-bill.png` | Clean printed **dummy** bill: fake consumer name, address "Plot 14, Shanti Nagar Society, Udhna, Surat, Gujarat 394210", marked SAMPLE | **Mehul** (no real bill) |
 | `demo-slip.png` | A printed slip with the QR of a seeded request (`SHY-000001`) for the resume demo | script; seed that session in `Seed.cs` |
+
+Generate the two script-made images (committed; re-run only when the design changes):
+
+```bash
+npm --prefix tools/make-samples ci && npm --prefix tools/make-samples run make
+```
+
+The script uses only packages with prebuilt binaries (`@napi-rs/canvas`, `qrcode`, `jsqr`) and decodes every QR again with jsQR before writing.
 
 Test OCR on `demo-electricity-bill.png` until the parsed address is exactly right.
 

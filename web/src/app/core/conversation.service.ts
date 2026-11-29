@@ -32,6 +32,9 @@ export class ConversationService {
   private readonly events = inject(EventsService);
   private turn = 0;
 
+  /** Called when a stop word is heard on any step (set by the facade). */
+  onStopWord: () => void = () => undefined;
+
   /** Engine state, for the avatar. */
   readonly voice = this.speech.state;
   readonly micProblem = signal<MicProblem>(null);
@@ -60,8 +63,9 @@ export class ConversationService {
    * say(key) → listen → user caption → stop-word check → interpret.
    * Unclear: rephrase once with `key.simple`, then "not understood". Silence: "did not hear".
    * After 2 failures on a step: tap mode. Returns 'tap' at once if tap mode is already on.
+   * `private`: never put what was heard into events (OTP).
    */
-  async ask<T>(key: PromptKey, interpret: (text: string) => T | null, opts: { listenOnly?: boolean } = {}): Promise<AskOutcome<T>> {
+  async ask<T>(key: PromptKey, interpret: (text: string) => T | null, opts: { listenOnly?: boolean; private?: boolean } = {}): Promise<AskOutcome<T>> {
     const turn = ++this.turn;
     const live = () => turn === this.turn;
     let prompt: PromptKey | null = opts.listenOnly ? null : key;
@@ -93,16 +97,18 @@ export class ConversationService {
       const heard = [r.text, ...r.alternatives];
       if (heard.some(isStop)) {
         this.events.log('stop_said', { via: 'voice' });
+        this.onStopWord();
         return { kind: 'stop' };
       }
-      this.events.log('stt_heard', { text: r.text, confidence: Math.round(r.confidence * 100) / 100 });
+      const confidence = Math.round(r.confidence * 100) / 100;
+      this.events.log('stt_heard', opts.private ? { confidence } : { text: r.text, confidence });
 
       for (const text of heard) {
         const value = interpret(text);
         if (value !== null) return { kind: 'ok', value, text };
       }
 
-      this.events.log('stt_misheard', { text: r.text });
+      this.events.log('stt_misheard', opts.private ? undefined : { text: r.text });
       if (this.store.addFailure() >= MAX_FAILURES) return this.toTapMode('misheard', turn);
       const simple = `${key}.simple`;
       prompt = !rephrased && simple in en ? (simple as PromptKey) : 'common.notUnderstood';

@@ -5,6 +5,7 @@ import { DocType, Lang } from './api.types';
 import { CaptionsService, Speaker } from './captions.service';
 import { ConversationService } from './conversation.service';
 import { EventsService } from './events.service';
+import { IdentityFlow } from './flows/identity.flow';
 import { KioskState, KioskStore, VoiceState } from './kiosk.store';
 import { Intent, detectIntent, detectLanguageName, guessLanguage } from './nlu/nlu';
 import { DevSpeechProvider } from './speech/dev-speech.provider';
@@ -31,6 +32,7 @@ export class KioskFacade {
   private readonly captions = inject(CaptionsService);
   private readonly settings = inject(UiSettings);
   private readonly speech = inject(SPEECH_PROVIDER);
+  private readonly identity = inject(IdentityFlow);
 
   /** The full "machine" greeting is said once per session; later re-asks use the short form. */
   private greeted = false;
@@ -54,10 +56,18 @@ export class KioskFacade {
   /** Helper line: on by flag, hidden when the kiosk already speaks English. */
   readonly helperVisible = computed(() => this.settings.showHelperLine() && this.store.lang() !== 'en-IN');
 
+  // Aadhaar + identity steps
+  readonly cameraState = this.identity.cameraState;
+  readonly cameraStream = this.identity.cameraStream;
+  readonly scanHint = this.identity.scanHint;
+  readonly keypadVisible = this.identity.keypadVisible;
+
   /** One-line notice when voice input is unavailable (mic blocked / missing). */
   readonly notice = computed<PromptKey | null>(() => (this.conversation.micProblem() ? 'common.micUnavailable' : null));
 
   constructor() {
+    // A stop word on any step pauses everything, same as the Stop key.
+    this.conversation.onStopWord = () => this.stop('voice');
     // The avatar follows the real speech engine (UI-SPEC §4).
     effect(() => {
       const v = this.conversation.voice();
@@ -111,6 +121,14 @@ export class KioskFacade {
     void this.acceptIntent('address_change');
   }
 
+  /** Camera view hands over its <video> so frames can be scanned (null when it goes away). */
+  attachVideo(el: HTMLVideoElement | null) { this.identity.attachVideo(el); }
+  useSampleAadhaar() { void this.identity.useSample(); }
+  fingerTapped() { this.identity.fingerPlaced('tap'); }
+  otpKey(digit: string) { this.identity.otpKey(digit); }
+  otpBackspace() { this.identity.otpBackspace(); }
+  otpClear() { this.identity.otpClear(); }
+
   pickDocument(type: DocType) { this.store.documentPicked(type); }
 
   openResume() { this.store.openResume(); }
@@ -130,6 +148,7 @@ export class KioskFacade {
   /** Stop key or stop word: pause everything and show the overlay. */
   stop(via: 'key' | 'voice' = 'key'): void {
     this.conversation.abort();
+    this.identity.leave();   // camera off, timers cleared
     this.store.stop();
     if (via === 'key') {
       this.captions.show('user', this.t('keys.stop'), 1200);
@@ -146,6 +165,7 @@ export class KioskFacade {
   /** "Start over": cancel this session and go back to idle. */
   restart(): void {
     this.conversation.abort();
+    this.identity.leave();
     if (this.store.step() !== 'idle') this.events.log('session_cancelled');
     this.greeted = false;
     this.store.reset();
@@ -170,6 +190,7 @@ export class KioskFacade {
 
   private enterStep(step: StepId): void {
     this.conversation.abort();
+    this.identity.leave();   // release the previous step's camera / timers
     switch (step) {
       case 'idle':
         this.conversation.show('idle.title');   // caption only: no speech before the first touch
@@ -178,8 +199,14 @@ export class KioskFacade {
         if (this.store.state().heard) { void this.acceptIntent('address_change'); return; }
         void this.runGreet(this.greeted ? 'greet.short' : 'greet.hello');
         return;
+      case 'aadhaar':
+        void this.identity.enterAadhaar();
+        return;
+      case 'identity':
+        this.identity.enterIdentity();
+        return;
       default:
-        // Steps without voice input yet (M4+): say the prompt.
+        // Steps without voice input yet (M5+): say the prompt.
         void this.conversation.say(this.store.promptKey());
     }
   }
@@ -198,8 +225,7 @@ export class KioskFacade {
       return answer.lang || answer.intent ? answer : null;
     }, opts);
 
-    if (out.kind === 'stop') { this.stop('voice'); return; }
-    if (out.kind !== 'ok' || this.store.step() !== 'greet') return;
+    if (out.kind !== 'ok' || this.store.step() !== 'greet') return;   // 'stop' is handled by onStopWord
 
     const { lang, intent } = out.value;
     if (lang && lang !== this.store.lang()) this.switchLanguage(lang);

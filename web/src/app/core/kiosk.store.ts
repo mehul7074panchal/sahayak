@@ -1,6 +1,6 @@
 import { Injectable, computed, signal } from '@angular/core';
 import type { PromptKey } from '../i18n/prompts.en';
-import { DocType, Lang, PaymentMethod, SessionView } from './api.types';
+import { DocType, IdentityView, Lang, PaymentMethod, SessionView } from './api.types';
 import { StepId, progressOf } from './steps';
 
 export const DEFAULT_LANG: Lang = 'gu-IN';
@@ -83,9 +83,16 @@ export class KioskStore {
   start() { this.go('greet'); }
   hear(_text: string) { this.patch({ heard: true }); }
   setLanguage(lang: Lang) { this.patch({ lang }); }
-  identityScanned(_payload: string) { this.patch({ scanned: true }); }
+  /** Masked identity from the API (never the full number). */
+  identityFound(who: IdentityView) {
+    const s = this._state().session;
+    this.patch({ scanned: true, session: s ? { ...s, ...who } : s });
+  }
   fingerPlaced() { this.patch({ finger: true }); }
-  otpSaid(digits: string) { this.patch({ otp: digits }); }
+  /** Add spoken/typed digits to the OTP boxes (max 6). */
+  otpAppend(digits: string) { this.patch({ otp: (this._state().otp + digits.replace(/\D/g, '')).slice(0, 6) }); }
+  otpBackspace() { this.patch({ otp: this._state().otp.slice(0, -1) }); }
+  otpClear() { this.patch({ otp: '' }); }
   documentPicked(type: DocType) { this.patch({ picked: type }); }
   documentRead(text: string, type: DocType) { this.patch({ ocrAddress: text, picked: type }); this.go('confirm'); }
   keepAddress() { this.go('payment'); }
