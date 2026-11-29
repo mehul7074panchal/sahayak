@@ -46,7 +46,8 @@ public class StatsService(AppDb db)
             if (slip is not null)
             {
                 completed++;
-                if (!list.Any(e => e.EventType == EventTypes.TapFallback)) withoutHelp++;
+                // "Without help": no tap fallback and no operator reset (DEVELOPMENT.md §6).
+                if (!list.Any(e => e.EventType is EventTypes.TapFallback or EventTypes.OperatorReset)) withoutHelp++;
                 secondsToSlip.Add((slip.At - s.CreatedAt).TotalSeconds);
             }
 

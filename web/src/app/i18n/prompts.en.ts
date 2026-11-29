@@ -9,6 +9,10 @@ export const en = {
   'greet.hello': 'I’m Sahayak, a machine assistant. What do you need?',
   'greet.hello.simple': 'Which task? For example: change the address on Aadhaar.',
   'greet.ok': 'Okay, let’s change the Aadhaar address.',
+  'greet.short': 'What do you need?',
+  'greet.task': 'Task: change the address on Aadhaar',
+  'greet.languageIs': 'Language: {lang}',
+  'greet.tapTask': 'Change address on Aadhaar',
   'aadhaar.place': 'Place your Aadhaar card on the scanner.',
   'aadhaar.place.simple': 'Hold the QR side of the Aadhaar card towards the camera.',
   'aadhaar.found': 'Identity found. The Aadhaar number is never read aloud.',
@@ -44,6 +48,7 @@ export const en = {
   'common.stopped': 'Paused. What would you like to do?',
   'common.cameraRetry': 'The camera could not read it. Hold it a little closer.',
   'common.callOperator': 'Please call the operator for help.',
+  'common.micUnavailable': 'Microphone not available. Use the screen to continue.',
 
   // ---- Screen labels ----
   'lang.name': 'English',
@@ -68,6 +73,7 @@ export const en = {
   'keys.mic': 'Speak',
   'mic.tapOrSpeak': 'Touch or speak',
   'mic.listening': 'Listening…',
+  'mic.tapMode': 'Touch to choose',
   'stop.continue': 'Continue',
   'stop.restart': 'Start over',
   'doc.bill': 'Electricity bill',

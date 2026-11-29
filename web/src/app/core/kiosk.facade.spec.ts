@@ -1,54 +1,173 @@
 import { TestBed } from '@angular/core/testing';
+import { signal } from '@angular/core';
+import { ApiService } from './api.service';
+import { CaptionsService } from './captions.service';
+import { SessionView } from './api.types';
 import { KioskFacade } from './kiosk.facade';
+import { SPEECH_PROVIDER, SpeechProvider, SpeechState, SttResult } from './speech/speech-provider';
 
-describe('KioskFacade', () => {
+/** Scripted speech engine: speak() resolves at once; listen() returns the next scripted result. */
+class FakeSpeech implements SpeechProvider {
+  readonly state = signal<SpeechState>('idle');
+  readonly spoken: string[] = [];
+  readonly listens: string[] = [];
+  script: SttResult[] = [];
+  private pending?: (r: SttResult) => void;
+
+  speak(text: string) { this.spoken.push(text); return Promise.resolve(); }
+  listen(lang: string) {
+    this.listens.push(lang);
+    const next = this.script.shift();
+    return next ? Promise.resolve(next) : new Promise<SttResult>(r => (this.pending = r));
+  }
+  cancel() { this.pending?.({ error: 'aborted' }); this.pending = undefined; }
+}
+
+const heard = (text: string): SttResult => ({ text, confidence: 0.9, alternatives: [] });
+const SESSION: SessionView = {
+  id: 's1', requestNo: 'SHY-123456', language: 'gu-IN', step: 'greeting', status: 'inProgress',
+  name: null, aadhaarMasked: null, mobileMasked: null, docType: null, finalAddress: null, matchScore: null,
+  paidAmount: 0, createdAt: '2026-11-29T00:00:00Z',
+};
+
+describe('KioskFacade (greet flow)', () => {
   let facade: KioskFacade;
-  beforeEach(() => {
+  let speech: FakeSpeech;
+  let api: { createSession: ReturnType<typeof vi.fn>; setLanguage: ReturnType<typeof vi.fn>; event: ReturnType<typeof vi.fn> };
+  const events = () => api.event.mock.calls.map(c => c[1].eventType);
+
+  async function settle() {
+    for (let i = 0; i < 30; i++) { TestBed.tick(); await new Promise(r => setTimeout(r)); }
+  }
+
+  beforeEach(async () => {
+    speech = new FakeSpeech();
+    api = {
+      createSession: vi.fn().mockResolvedValue(SESSION),
+      setLanguage: vi.fn().mockResolvedValue(SESSION),
+      event: vi.fn().mockResolvedValue(undefined),
+    };
+    TestBed.configureTestingModule({
+      providers: [{ provide: SPEECH_PROVIDER, useValue: speech }, { provide: ApiService, useValue: api }],
+    });
+    // The real 1.2 s "let the citizen read their line" pause is covered by the browser checks.
+    vi.spyOn(TestBed.inject(CaptionsService), 'holdUserLine').mockResolvedValue();
     facade = TestBed.inject(KioskFacade);
-    TestBed.tick();
+    await settle();
   });
 
-  it('captions every new prompt', () => {
+  it('idle shows the caption without speaking', () => {
     expect(facade.caption()?.text).toBe(facade.t('idle.title'));
-    facade.start();
-    TestBed.tick();
-    expect(facade.caption()).toMatchObject({ who: 'sahayak', text: facade.t('greet.hello') });
+    expect(speech.spoken).toEqual([]);
   });
 
-  it('stop shows the user caption and the avatar goes quiet', () => {
-    facade.setVoice('listening');
-    facade.stop();
-    expect(facade.stopped()).toBe(true);
-    expect(facade.avatarState()).toBe('idle');
-    expect(facade.caption()).toMatchObject({ who: 'user', text: facade.t('keys.stop') });
-  });
-
-  it('continue closes the overlay and repeats the prompt', () => {
-    facade.start();
-    facade.stop();
-    facade.continue();
-    expect(facade.stopped()).toBe(false);
+  it('start creates a session and greets in Gujarati with the machine disclosure', async () => {
+    await facade.start();
+    await settle();
+    expect(api.createSession).toHaveBeenCalledWith({ kioskId: 'GJ-SURAT-01' });
     expect(facade.step()).toBe('greet');
-    expect(facade.caption()?.text).toBe(facade.t('greet.hello'));
+    expect(speech.spoken[0]).toContain('એક મશીન');
+    expect(speech.listens).toEqual(['gu-IN']);
   });
 
-  it('restart returns to idle', () => {
-    facade.start();
-    facade.stop();
+  it('"हिंदी" switches to Hindi and re-asks in the short form', async () => {
+    speech.script = [heard('हिंदी')];
+    await facade.start();
+    await settle();
+    expect(facade.lang()).toBe('hi-IN');
+    expect(api.setLanguage).toHaveBeenCalledWith('s1', 'hi-IN');
+    expect(speech.spoken.at(-1)).toBe('बोलिए, क्या काम है?');
+    expect(facade.step()).toBe('greet');
+  });
+
+  it('"mujhe address badalna hai" (heard in Gujarati) → greet.ok → aadhaar', async () => {
+    speech.script = [heard('mujhe address badalna hai')];
+    await facade.start();
+    await settle();
+    expect(facade.state().heard).toBe(true);
+    expect(speech.spoken).toContain('સારું, આધારમાં સરનામું બદલીએ.');
+    expect(facade.step()).toBe('aadhaar');
+    expect(events()).toContain('stt_heard');
+  });
+
+  it('language name + intent in one sentence switches and moves on', async () => {
+    speech.script = [heard('हिंदी में, मुझे पता बदलना है')];
+    await facade.start();
+    await settle();
+    expect(facade.lang()).toBe('hi-IN');
+    expect(speech.spoken).toContain('ठीक है, आधार में पता बदलते हैं।');
+    expect(facade.step()).toBe('aadhaar');
+  });
+
+  it('silence re-prompts once, the second miss switches to tap mode', async () => {
+    speech.script = [{ silence: true }, { silence: true }];
+    await facade.start();
+    await settle();
+    expect(speech.spoken).toContain(facade.t('common.didNotHear'));
+    expect(facade.tapMode()).toBe(true);
+    expect(speech.spoken.at(-1)).toBe(facade.t('common.tapInstead'));
+    expect(events()).toEqual(expect.arrayContaining(['silence_timeout', 'tap_fallback']));
+  });
+
+  it('unclear speech is rephrased with the .simple prompt', async () => {
+    speech.script = [heard('namaste kaise ho')];
+    await facade.start();
+    await settle();
+    expect(speech.spoken).toContain(facade.t('greet.hello.simple'));
+    expect(events()).toContain('stt_misheard');
+  });
+
+  it('"ruko" opens the stop overlay; continue resumes; restart cancels', async () => {
+    speech.script = [heard('ruko')];
+    await facade.start();
+    await settle();
+    expect(facade.stopped()).toBe(true);
+    expect(events()).toContain('stop_said');
+    facade.continue();
+    await settle();
+    expect(facade.stopped()).toBe(false);
     facade.restart();
+    await settle();
     expect(facade.step()).toBe('idle');
+    expect(events()).toContain('session_cancelled');
   });
 
-  it('text follows the language; helper line hidden in English', () => {
-    facade.setLanguage('hi-IN');
-    expect(facade.t('keys.stop')).toBe('रुकिए');
-    expect(facade.helperVisible()).toBe(true);
+  it('mic blocked → notice + tap mode; the task button still works', async () => {
+    speech.script = [{ error: 'not-allowed' }];
+    await facade.start();
+    await settle();
+    expect(facade.notice()).toBe('common.micUnavailable');
+    expect(facade.tapMode()).toBe(true);
+    facade.chooseAddressChange();
+    await settle();
+    expect(facade.step()).toBe('aadhaar');
+  });
+
+  it('repeat re-says the prompt and logs repeat_pressed', async () => {
+    await facade.start();
+    await settle();
+    const before = speech.spoken.length;
+    facade.repeat();
+    await settle();
+    expect(speech.spoken.length).toBe(before + 1);
+    expect(events()).toContain('repeat_pressed');
+  });
+
+  it('tapping a language tile switches language', async () => {
+    await facade.start();
+    await settle();
     facade.setLanguage('en-IN');
+    await settle();
+    expect(facade.lang()).toBe('en-IN');
+    expect(speech.spoken.at(-1)).toBe('What do you need?');
     expect(facade.helperVisible()).toBe(false);
   });
 
-  it('mic starts the flow from idle', () => {
-    facade.mic();
-    expect(facade.step()).toBe('greet');
+  it('the avatar follows the speech engine', async () => {
+    speech.state.set('speaking');
+    await settle();
+    expect(facade.avatarState()).toBe('speaking');
+    facade.stop();
+    expect(facade.avatarState()).toBe('idle');
   });
 });

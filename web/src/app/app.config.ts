@@ -3,6 +3,7 @@ import { ApplicationConfig, inject, provideAppInitializer, provideBrowserGlobalE
 import { provideRouter } from '@angular/router';
 import { routes } from './app.routes';
 import { Capabilities } from './core/capabilities';
+import { provideSpeech } from './core/speech/speech.factory';
 
 // Zoneless + standalone are Angular 22 defaults (no zone.js).
 export const appConfig: ApplicationConfig = {
@@ -11,5 +12,6 @@ export const appConfig: ApplicationConfig = {
     provideHttpClient(withFetch()),
     provideRouter(routes),
     provideAppInitializer(() => inject(Capabilities).load()),
+    provideSpeech(),   // Strategy + Factory: Web Speech (mock) or server (Sarvam)
   ],
 };

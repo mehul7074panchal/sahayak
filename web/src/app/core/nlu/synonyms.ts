@@ -1,0 +1,57 @@
+import type { DocType, Lang, PaymentMethod } from '../api.types';
+
+/**
+ * Words the citizen may say, in any of our languages and scripts (DEVELOPMENT.md §7.6; extend freely).
+ * Chrome writes English words in the recognition language's script (hi-IN hears "address" as
+ * "एड्रेस"), so each English word also appears in Devanagari and Gujarati spellings.
+ * Matching (nlu.ts): Latin words ≥ 4 letters and Indic words ≥ 3 letters also match as prefixes
+ * ("बदल" matches "बदलना"); shorter ones must match exactly.
+ */
+
+export const ADDRESS_CHANGE = [
+  // English / Hinglish
+  'address', 'adress', 'addres', 'pata', 'patta', 'badalna', 'badalni', 'badlna', 'badal', 'badalvu', 'sarnamu', 'sarnama',
+  // Hindi
+  'पता', 'पते', 'बदल', 'बदलना', 'एड्रेस', 'ऐड्रेस', 'एड्रैस', 'चेंज',
+  // Gujarati
+  'સરનામું', 'સરનામા', 'સરનામુ', 'બદલ', 'એડ્રેસ', 'ચેન્જ',
+  // Marathi
+  'पत्ता',
+];
+
+export const STATUS = [
+  'status', 'sthiti', 'slip', 'parchi', 'receipt',
+  'स्थिति', 'स्टेटस', 'पर्ची', 'रसीद',
+  'સ્થિતિ', 'સ્ટેટસ', 'રસીદ', 'પાવતી',
+  'स्थिती',
+];
+
+export const STOP = [
+  'stop', 'ruko', 'rukiye', 'rukie', 'ruk jao', 'band karo', 'cancel', 'thobho', 'thambo',
+  'रुको', 'रुकिए', 'रुकिये', 'रुक जाओ', 'बंद', 'बंद करो', 'स्टॉप', 'स्टाप', 'कैंसल',
+  'બંધ', 'થોભો', 'થોભી', 'રોકો', 'સ્ટોપ', 'કેન્સલ',
+  'थांबा', 'थांब',
+];
+
+export const LANGUAGE_NAMES: Record<Lang, string[]> = {
+  'hi-IN': ['hindi', 'हिंदी', 'हिन्दी', 'હિન્દી', 'હિંદી'],
+  'gu-IN': ['gujarati', 'gujrati', 'ગુજરાતી', 'गुजराती'],
+  'en-IN': ['english', 'angrezi', 'अंग्रेज़ी', 'अंग्रेजी', 'इंग्लिश', 'અંગ્રેજી', 'ઇંગ્લિશ', 'ઈંગ્લીશ'],
+  'mr-IN': ['marathi', 'मराठी', 'મરાઠી'],
+};
+
+export const DOC_TYPES: Record<DocType, string[]> = {
+  electricityBill: ['bijli', 'light bill', 'electricity', 'bill', 'बिजली', 'बिल', 'लाइट बिल', 'વીજળી', 'લાઇટ બિલ', 'બિલ', 'वीज'],
+  voterId: ['voter', 'election', 'वोटर', 'मतदाता', 'મતદાર', 'ચૂંટણી', 'વોટર', 'मतदार'],
+  rationCard: ['ration', 'राशन', 'રેશન', 'शिधा'],
+  rentAgreement: ['rent', 'kiraya', 'किराया', 'करार', 'ભાડા', 'ભાડું', 'भाडे'],
+};
+
+export const PAYMENT: Record<PaymentMethod, string[]> = {
+  later: ['baad mein', 'baad me', 'later', 'बाद में', 'बाद मे', 'પછી', 'नंतर'],
+  cash: ['cash', 'nakad', 'nakd', 'नकद', 'नगद', 'कैश', 'રોકડા', 'રોકડ', 'કેશ', 'रोख'],
+  upi: ['upi', 'phonepe', 'gpay', 'google pay', 'paytm', 'यूपीआई', 'फोनपे', 'पेटीएम', 'યુપીઆઈ', 'ફોનપે'],
+};
+
+export const YES = ['haan', 'han', 'ha', 'yes', 'ok', 'okay', 'theek', 'thik', 'sahi', 'हाँ', 'हां', 'ठीक', 'सही', 'जी', 'હા', 'બરાબર', 'હાં', 'होय', 'बरोबर'];
+export const NO = ['nahi', 'nahin', 'no', 'na', 'नहीं', 'नही', 'ना', 'ના', 'નહીં', 'નથી', 'नाही'];

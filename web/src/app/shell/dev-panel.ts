@@ -44,6 +44,15 @@ type Flag = keyof Pick<KioskState, 'heard' | 'scanned' | 'finger' | 'changed' | 
                     (click)="facade.showCaption('user', 'मुझे आधार में पता बदलना है')">user</button>
           </div>
         </section>
+        @if (facade.isDevSpeech) {
+          <section>
+            <div class="text-white/60">citizen says (fake speech)</div>
+            <form class="flex gap-1" (submit)="say($event, heard)">
+              <input #heard data-dev-hear class="min-w-0 flex-1 rounded bg-white px-1 text-black" placeholder="mujhe address badalna hai" />
+              <button type="submit" class="rounded bg-accent px-1.5 text-navy">say</button>
+            </form>
+          </section>
+        }
         <section>
           <div class="text-white/60">sub-state</div>
           <div class="flex flex-wrap gap-1">
@@ -75,6 +84,12 @@ export class DevPanel {
   protected readonly voices: VoiceState[] = ['idle', 'speaking', 'listening'];
   protected readonly flags: Flag[] = ['heard', 'scanned', 'finger', 'changed', 'pending', 'resumed'];
   protected readonly langs: Lang[] = ['gu-IN', 'hi-IN', 'en-IN', 'mr-IN'];
+
+  protected say(e: Event, input: HTMLInputElement) {
+    e.preventDefault();
+    this.facade.devHear(input.value);
+    input.value = '';
+  }
 
   protected toggle(flag: Flag) {
     this.facade.devSet({ [flag]: !this.facade.state()[flag] });

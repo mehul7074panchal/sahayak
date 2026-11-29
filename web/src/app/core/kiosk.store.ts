@@ -112,11 +112,17 @@ export class KioskStore {
   /** Jump straight to a step (dev panel, and later inactivity/resume logic). */
   goTo(step: StepId) { this.go(step); }
 
+  setSession(session: SessionView) { this.patch({ session, lang: session.language }); }
+  setTapMode(tapMode: boolean) { this.patch({ tapMode, failures: 0 }); }
+  /** One more voice failure on this step; returns the new count. */
+  addFailure(): number { this.patch({ failures: this._state().failures + 1 }); return this._state().failures; }
+
   /** Dev panel only: set sub-state flags directly. */
   devSet(p: Partial<KioskState>) { this.patch(p); }
 
+  /** Changing step resets the voice-failure count (tap mode, once on, stays for the session). */
   private go(step: StepId, extra: Partial<KioskState> = {}) {
-    this.patch({ step, stopped: false, ...extra });
+    this.patch({ step, stopped: false, failures: 0, ...extra });
   }
 
   private patch(p: Partial<KioskState>) {

@@ -1,0 +1,131 @@
+import { Injectable, inject, signal } from '@angular/core';
+import { en, type PromptKey } from '../i18n/prompts.en';
+import { translate, type Params } from '../i18n';
+import { CaptionsService } from './captions.service';
+import { EventsService } from './events.service';
+import { KioskStore } from './kiosk.store';
+import { isStop } from './nlu/nlu';
+import { SPEECH_PROVIDER, SpeechError, isHeard } from './speech/speech-provider';
+
+/** Result of one ask(): the interpreted answer, a switch to touch, a stop word, or cancelled. */
+export type AskOutcome<T> =
+  | { kind: 'ok'; value: T; text: string }
+  | { kind: 'tap' }
+  | { kind: 'stop' }
+  | { kind: 'aborted' };
+
+/** Why voice input is off: shown as a one-line notice (H10). */
+export type MicProblem = 'blocked' | 'missing' | 'unsupported' | null;
+
+const MAX_FAILURES = 2;
+
+/**
+ * Talks and listens (DEVELOPMENT.md §7.6). Every line goes through the captions (FR-22).
+ * Each ask() is a "turn"; abort() ends the current turn, so a late result from a cancelled
+ * listen is ignored (stop, repeat, step change).
+ */
+@Injectable({ providedIn: 'root' })
+export class ConversationService {
+  private readonly speech = inject(SPEECH_PROVIDER);
+  private readonly captions = inject(CaptionsService);
+  private readonly store = inject(KioskStore);
+  private readonly events = inject(EventsService);
+  private turn = 0;
+
+  /** Engine state, for the avatar. */
+  readonly voice = this.speech.state;
+  readonly micProblem = signal<MicProblem>(null);
+
+  /** End the current turn: stop speaking/listening; a pending ask() returns 'aborted'. */
+  abort(): void {
+    this.turn++;
+    this.speech.cancel();
+  }
+
+  /** Caption + speak a prompt in the current language. Resolves when spoken. */
+  async say(key: PromptKey, params?: Params): Promise<void> {
+    await this.captions.holdUserLine();   // let the citizen read what was heard first
+    const lang = this.store.lang();
+    const text = translate(lang, key, params);
+    this.captions.show('sahayak', text, Math.max(4000, 1500 + text.length * 80));
+    await this.speech.speak(text, lang);
+  }
+
+  /** Caption only, no voice (idle screen: browsers block speech before the first touch). */
+  show(key: PromptKey): void {
+    this.captions.show('sahayak', translate(this.store.lang(), key));
+  }
+
+  /**
+   * say(key) → listen → user caption → stop-word check → interpret.
+   * Unclear: rephrase once with `key.simple`, then "not understood". Silence: "did not hear".
+   * After 2 failures on a step: tap mode. Returns 'tap' at once if tap mode is already on.
+   */
+  async ask<T>(key: PromptKey, interpret: (text: string) => T | null, opts: { listenOnly?: boolean } = {}): Promise<AskOutcome<T>> {
+    const turn = ++this.turn;
+    const live = () => turn === this.turn;
+    let prompt: PromptKey | null = opts.listenOnly ? null : key;
+    let rephrased = false;
+
+    for (;;) {
+      if (prompt) {
+        await this.say(prompt);
+        if (!live()) return { kind: 'aborted' };
+      }
+      if (this.store.state().tapMode) return { kind: 'tap' };
+
+      const r = await this.speech.listen(this.store.lang());
+      if (!live()) return { kind: 'aborted' };
+
+      if ('error' in r) {
+        if (r.error === 'aborted') return { kind: 'aborted' };
+        return this.voiceUnavailable(r.error, turn);
+      }
+
+      if (!isHeard(r)) {
+        this.events.log('silence_timeout');
+        if (this.store.addFailure() >= MAX_FAILURES) return this.toTapMode('silence', turn);
+        prompt = 'common.didNotHear';
+        continue;
+      }
+
+      this.captions.show('user', r.text);
+      const heard = [r.text, ...r.alternatives];
+      if (heard.some(isStop)) {
+        this.events.log('stop_said', { via: 'voice' });
+        return { kind: 'stop' };
+      }
+      this.events.log('stt_heard', { text: r.text, confidence: r.confidence });
+
+      for (const text of heard) {
+        const value = interpret(text);
+        if (value !== null) return { kind: 'ok', value, text };
+      }
+
+      this.events.log('stt_misheard', { text: r.text });
+      if (this.store.addFailure() >= MAX_FAILURES) return this.toTapMode('misheard', turn);
+      const simple = `${key}.simple`;
+      prompt = !rephrased && simple in en ? (simple as PromptKey) : 'common.notUnderstood';
+      rephrased = true;
+    }
+  }
+
+  /** Mic tapped while in tap mode: try voice again. */
+  enableVoice(): void {
+    this.micProblem.set(null);
+    this.store.setTapMode(false);
+  }
+
+  private async toTapMode(reason: string, turn: number): Promise<AskOutcome<never>> {
+    this.store.setTapMode(true);
+    this.events.log('tap_fallback', { reason });
+    await this.say('common.tapInstead');
+    return turn === this.turn ? { kind: 'tap' } : { kind: 'aborted' };
+  }
+
+  /** Mic blocked / missing / unsupported: notice + touch only, the flow continues (H10). */
+  private voiceUnavailable(error: SpeechError, turn: number): Promise<AskOutcome<never>> {
+    this.micProblem.set(error === 'not-allowed' ? 'blocked' : error === 'unsupported' ? 'unsupported' : 'missing');
+    return this.toTapMode(error, turn);
+  }
+}

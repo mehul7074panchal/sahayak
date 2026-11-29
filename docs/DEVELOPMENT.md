@@ -179,7 +179,7 @@ public class SessionEvent {                               // append-only audit l
 }
 ```
 
-Event types (strings, keep exactly these so stats work): `session_started`, `step_started`, `step_done`, `language_switched`, `stt_heard`, `stt_misheard`, `silence_timeout`, `tap_fallback`, `stop_said`, `repeat_pressed`, `qr_scanned`, `sample_used`, `ocr_done`, `ocr_failed`, `address_corrected`, `address_unverified`, `payment_upi`, `payment_cash`, `payment_later`, `slip_printed`, `session_resumed`, `session_cancelled`.
+Event types (strings, keep exactly these so stats work): `session_started`, `step_started`, `step_done`, `language_switched`, `stt_heard`, `stt_misheard`, `silence_timeout`, `tap_fallback`, `stop_said`, `repeat_pressed`, `qr_scanned`, `sample_used`, `ocr_done`, `ocr_failed`, `address_corrected`, `address_unverified`, `payment_upi`, `payment_cash`, `payment_later`, `slip_printed`, `session_resumed`, `session_cancelled`, `operator_reset` (an operator had to reset the kiosk; counts against "without help").
 
 ---
 
@@ -288,7 +288,9 @@ interface KioskState {
 
 ```ts
 export interface SpeechProvider {
-  listen(lang: Lang, opts?: { timeoutMs?: number }): Promise<SttResult>;   // {text, confidence, language?} or {silence:true}
+  readonly state: Signal<'idle'|'speaking'|'listening'>;                   // drives the avatar
+  listen(lang: Lang, opts?: { timeoutMs?: number }): Promise<SttResult>;
+  // SttResult = {text, confidence, alternatives, language?} | {silence:true} | {error:'not-allowed'|'no-mic'|'network'|'unsupported'|'key-not-set'|'aborted'|'other'}
   speak(text: string, lang: Lang): Promise<void>;
   cancel(): void;
 }
@@ -303,7 +305,8 @@ Same pattern for `OcrProvider { recognize(image: Blob): Promise<string> }` with 
 **WebSpeechProvider details**
 - `SpeechRecognition` (`webkitSpeechRecognition` fallback), `lang` = current BCP-47 code, `interimResults=false`, `maxAlternatives=3`, one utterance per `listen()`.
 - 8 s without a result → resolve `{silence:true}`.
-- `speak()`: pick a voice from `speechSynthesis.getVoices()` matching the language; if none (common for `gu-IN`), fall back to a `hi-IN` voice; if none at all, resolve immediately — the subtitle still shows the line.
+- `speak()`: pick a voice from `speechSynthesis.getVoices()` matching the language; if none (common for `gu-IN`), fall back to a `hi-IN` voice and transliterate Gujarati text to Devanagari (the Unicode blocks are parallel) so the Hindi voice can pronounce it; if none at all, resolve immediately — the subtitle still shows the line.
+- Dev only: `?dev=1&speech=fake` swaps in `DevSpeechProvider` (no mic/audio; the dev panel types what the citizen "says") so the voice flow can be tested without a microphone.
 - Never listen while speaking (cancel recognition before `speak`, start after `onend`) to avoid hearing itself.
 
 **TesseractOcrProvider details**
@@ -353,7 +356,7 @@ UI details: see UI-SPEC.md (overrides this section).
 
 ### 7.9 Events from the client
 
-`events.service.ts` posts to `/api/sessions/{id}/events` (fire-and-forget) for: `stt_heard`, `stt_misheard`, `silence_timeout`, `tap_fallback`, `stop_said`, `repeat_pressed`, `sample_used`, `qr_scanned`, `ocr_done`, `ocr_failed`. Server-side endpoints log the rest.
+`events.service.ts` posts to `/api/sessions/{id}/events` (fire-and-forget) for: `stt_heard`, `stt_misheard`, `silence_timeout`, `tap_fallback`, `stop_said`, `repeat_pressed`, `session_cancelled` (Start over), `sample_used`, `qr_scanned`, `ocr_done`, `ocr_failed`. Server-side endpoints log the rest.
 
 ### 7.10 Operator pages
 

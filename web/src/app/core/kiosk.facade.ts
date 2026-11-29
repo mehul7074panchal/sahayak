@@ -1,21 +1,39 @@
 import { Injectable, computed, effect, inject, untracked } from '@angular/core';
 import { translate, type Params, type PromptKey } from '../i18n';
+import { ApiService } from './api.service';
 import { DocType, Lang } from './api.types';
 import { CaptionsService, Speaker } from './captions.service';
+import { ConversationService } from './conversation.service';
+import { EventsService } from './events.service';
 import { KioskState, KioskStore, VoiceState } from './kiosk.store';
+import { Intent, detectIntent, detectLanguageName } from './nlu/nlu';
+import { DevSpeechProvider } from './speech/dev-speech.provider';
+import { SPEECH_PROVIDER } from './speech/speech-provider';
 import { StepId } from './steps';
 import { UiSettings } from './ui-settings';
+
+export const KIOSK_ID = 'GJ-SURAT-01';
+
+/** What the citizen said on the greeting screen. */
+interface GreetAnswer { lang: Lang | null; intent: Intent | null }
 
 /**
  * The only thing components inject (facade pattern).
  * Components read signals from here and call commands; all orchestration lives here:
- * store transitions, captions, and from M3 on API calls, client events and speech.
+ * store transitions, API calls, client events, captions and the voice conversation.
  */
 @Injectable({ providedIn: 'root' })
 export class KioskFacade {
   private readonly store = inject(KioskStore);
+  private readonly api = inject(ApiService);
+  private readonly events = inject(EventsService);
+  private readonly conversation = inject(ConversationService);
   private readonly captions = inject(CaptionsService);
   private readonly settings = inject(UiSettings);
+  private readonly speech = inject(SPEECH_PROVIDER);
+
+  /** The full "machine" greeting is said once per session; later re-asks use the short form. */
+  private greeted = false;
 
   // ---- State for views (read-only signals) ----
   readonly state = this.store.state;
@@ -25,8 +43,10 @@ export class KioskFacade {
   readonly progressIndex = this.store.progressIndex;
   readonly promptKey = this.store.promptKey;
   readonly isListening = this.store.isListening;
+  readonly tapMode = computed(() => this.store.state().tapMode);
   readonly caption = this.captions.caption;
   readonly showHelperLine = this.settings.showHelperLine;
+  readonly isDevSpeech = this.speech instanceof DevSpeechProvider;
 
   /** Avatar never looks busy behind the stop overlay. */
   readonly avatarState = computed<VoiceState>(() => (this.store.stopped() ? 'idle' : this.store.voice()));
@@ -34,13 +54,19 @@ export class KioskFacade {
   /** Helper line: on by flag, hidden when the kiosk already speaks English. */
   readonly helperVisible = computed(() => this.settings.showHelperLine() && this.store.lang() !== 'en-IN');
 
+  /** One-line notice when voice input is unavailable (mic blocked / missing). */
+  readonly notice = computed<PromptKey | null>(() => (this.conversation.micProblem() ? 'common.micUnavailable' : null));
+
   constructor() {
-    // M2 stand-in for conversation.say(): every new prompt (or language) is captioned.
-    // M3 replaces this with speech + caption through the ConversationService.
+    // The avatar follows the real speech engine (UI-SPEC §4).
     effect(() => {
-      const key = this.store.promptKey();
-      this.store.lang();
-      untracked(() => this.say(key));
+      const v = this.conversation.voice();
+      untracked(() => this.store.setVoice(v));
+    });
+    // Each step speaks (and, where it has voice input, listens) when it opens.
+    effect(() => {
+      const step = this.store.step();
+      untracked(() => this.enterStep(step));
     });
   }
 
@@ -56,36 +82,80 @@ export class KioskFacade {
   }
 
   // ---- Citizen commands ----
-  start() { this.store.start(); }
 
-  setLanguage(lang: Lang) { this.store.setLanguage(lang); }
+  /** Idle → create a session → greeting in the kiosk's default language. */
+  async start(): Promise<void> {
+    if (this.store.step() !== 'idle') return;
+    this.greeted = false;
+    try {
+      this.store.setSession(await this.api.createSession({ kioskId: KIOSK_ID }));
+    } catch {
+      console.warn('Sahayak: could not create a session; continuing without audit events.');
+    }
+    if (this.store.step() === 'idle') this.store.start();
+  }
+
+  /** Language tile (or a spoken language name): switch, then re-ask in the new language. */
+  setLanguage(lang: Lang): void {
+    if (lang === this.store.lang()) return;
+    this.switchLanguage(lang);
+    if (this.store.step() === 'greet' && !this.store.state().heard) {
+      this.conversation.abort();
+      void this.runGreet('greet.short');
+    }
+  }
+
+  /** Touch path for the task (tap mode): same as saying "address change". */
+  chooseAddressChange(): void {
+    this.conversation.abort();
+    void this.acceptIntent('address_change');
+  }
 
   pickDocument(type: DocType) { this.store.documentPicked(type); }
 
   openResume() { this.store.openResume(); }
 
-  /** Mic key. M2: starts the flow from idle; listening arrives in M3. */
-  mic() {
-    if (this.store.step() === 'idle') this.store.start();
+  /** Mic key: starts from idle; on a listening step it restarts listening (and leaves tap mode). */
+  mic(): void {
+    const step = this.store.step();
+    if (step === 'idle') { void this.start(); return; }
+    if (this.store.stopped()) return;
+    if (step === 'greet' && !this.store.state().heard) {
+      this.conversation.enableVoice();
+      this.conversation.abort();
+      void this.runGreet('greet.short', { listenOnly: true });
+    }
   }
 
-  /** Stop key (and, from M3, a stop word). */
-  stop() {
+  /** Stop key or stop word: pause everything and show the overlay. */
+  stop(via: 'key' | 'voice' = 'key'): void {
+    this.conversation.abort();
     this.store.stop();
-    this.captions.show('user', this.t('keys.stop'), 1200);
+    if (via === 'key') {
+      this.captions.show('user', this.t('keys.stop'), 1200);
+      this.events.log('stop_said', { via });
+    }
   }
 
-  /** "Continue" on the stop overlay: close it and say the current prompt again. */
-  continue() {
+  /** "Continue" on the stop overlay: close it and resume the current step. */
+  continue(): void {
     this.store.continue();
-    this.say(this.store.promptKey());
+    this.enterStep(this.store.step());
   }
 
-  /** "Start over" on the stop overlay. */
-  restart() { this.store.reset(); }
+  /** "Start over": cancel this session and go back to idle. */
+  restart(): void {
+    this.conversation.abort();
+    if (this.store.step() !== 'idle') this.events.log('session_cancelled');
+    this.greeted = false;
+    this.store.reset();
+  }
 
   /** Repeat key: say the current prompt again. */
-  repeat() { this.say(this.store.promptKey()); }
+  repeat(): void {
+    this.events.log('repeat_pressed');
+    this.enterStep(this.store.step());
+  }
 
   // ---- Dev panel (?dev=1) ----
   goTo(step: StepId) { this.store.goTo(step); }
@@ -93,8 +163,58 @@ export class KioskFacade {
   devSet(p: Partial<KioskState>) { this.store.devSet(p); }
   showCaption(who: Speaker, text: string) { this.captions.show(who, text); }
   toggleHelperLine() { this.settings.showHelperLine.update(v => !v); }
+  /** With ?speech=fake: pretend the citizen said this. */
+  devHear(text: string) { if (this.speech instanceof DevSpeechProvider) this.speech.hear(text); }
 
-  private say(key: PromptKey) {
-    this.captions.show('sahayak', this.t(key));
+  // ---- Flow ----
+
+  private enterStep(step: StepId): void {
+    this.conversation.abort();
+    switch (step) {
+      case 'idle':
+        this.conversation.show('idle.title');   // caption only: no speech before the first touch
+        return;
+      case 'greet':
+        if (this.store.state().heard) { void this.acceptIntent('address_change'); return; }
+        void this.runGreet(this.greeted ? 'greet.short' : 'greet.hello');
+        return;
+      default:
+        // Steps without voice input yet (M4+): say the prompt.
+        void this.conversation.say(this.store.promptKey());
+    }
+  }
+
+  /**
+   * Greeting: listen in the current language for a language name and/or the task.
+   * Mock mode cannot detect the spoken language (see WebSpeechProvider); a language name in any
+   * script, or a tile tap, switches it. Intent words are matched across all languages.
+   */
+  private async runGreet(key: PromptKey, opts: { listenOnly?: boolean } = {}): Promise<void> {
+    if (key === 'greet.hello') this.greeted = true;
+    const out = await this.conversation.ask<GreetAnswer>(key, text => {
+      const answer = { lang: detectLanguageName(text), intent: detectIntent(text) };
+      return answer.lang || answer.intent ? answer : null;
+    }, opts);
+
+    if (out.kind === 'stop') { this.stop('voice'); return; }
+    if (out.kind !== 'ok' || this.store.step() !== 'greet') return;
+
+    const { lang, intent } = out.value;
+    if (lang && lang !== this.store.lang()) this.switchLanguage(lang);
+    if (intent) await this.acceptIntent(intent);
+    else await this.runGreet('greet.short');
+  }
+
+  private async acceptIntent(intent: Intent): Promise<void> {
+    if (intent === 'status') { this.store.openResume(); return; }
+    this.store.hear('address_change');
+    await this.conversation.say('greet.ok');
+    if (this.store.step() === 'greet' && !this.store.stopped()) this.store.goTo('aadhaar');
+  }
+
+  private switchLanguage(lang: Lang): void {
+    this.store.setLanguage(lang);
+    const session = this.store.state().session;
+    if (session) this.api.setLanguage(session.id, lang).catch(() => undefined);   // server logs language_switched
   }
 }

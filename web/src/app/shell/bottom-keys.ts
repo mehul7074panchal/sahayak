@@ -15,12 +15,12 @@ import { Icon } from '../shared/icon';
     </button>
 
     <div class="flex items-center gap-[14px]">
-      <button type="button" (click)="facade.mic()" [attr.aria-label]="facade.t('keys.mic')" [class.ring]="facade.isListening()"
+      <button type="button" (click)="facade.mic()" data-testid="mic" [attr.aria-label]="facade.t('keys.mic')" [class.ring]="facade.isListening()"
               class="flex h-[76px] w-[76px] items-center justify-center rounded-full border-0 bg-white">
         <app-icon name="mic" [size]="36" [stroke]="2.2" color="var(--navy)" />
       </button>
       <div class="w-[140px] text-[17px] font-bold text-accent">
-        {{ facade.t(facade.isListening() ? 'mic.listening' : 'mic.tapOrSpeak') }}
+        {{ facade.t(facade.isListening() ? 'mic.listening' : facade.tapMode() ? 'mic.tapMode' : 'mic.tapOrSpeak') }}
       </div>
     </div>
 

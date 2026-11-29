@@ -15,7 +15,7 @@ export type EventType =
   | 'qr_scanned' | 'sample_used' | 'ocr_done' | 'ocr_failed'
   | 'address_corrected' | 'address_unverified'
   | 'payment_upi' | 'payment_cash' | 'payment_later'
-  | 'slip_printed' | 'session_resumed' | 'session_cancelled';
+  | 'slip_printed' | 'session_resumed' | 'session_cancelled' | 'operator_reset';
 
 // ---- Requests ----
 export interface CreateSessionRequest { kioskId?: string }

@@ -1,0 +1,63 @@
+import { detectIntent, detectLanguageName, docTypeFrom, isNo, isStop, isYes, normalize, paymentFrom } from './nlu';
+
+describe('nlu', () => {
+  it('normalizes digits, punctuation, nukta and case', () => {
+    expect(normalize('  Plot ३९४२१०, ૩૯૪૨૧૦!  ')).toBe('plot 394210 394210');
+    expect(normalize('अंग्रेज़ी।')).toBe('अंग्रेजी');
+  });
+
+  describe('detectIntent', () => {
+    it.each([
+      'mera address change karna hai',
+      'mujhe address badalna hai',
+      'Mujhe Aadhaar mein pata badalna hai',
+      'मुझे आधार में पता बदलना है',
+      'मुझे एड्रेस बदलवाना है',
+      'સરનામું બદલવું છે',
+      'મારે આધારમાં એડ્રેસ બદલવું છે',
+      'मला पत्ता बदलायचा आहे',
+    ])('address change: %s', text => expect(detectIntent(text)).toBe('address_change'));
+
+    it.each(['mera status batao', 'पर्ची की स्थिति देखनी है', 'મારી રસીદની સ્થિતિ'])('status: %s', text =>
+      expect(detectIntent(text)).toBe('status'));
+
+    it('ignores unrelated speech', () => {
+      expect(detectIntent('namaste kaise ho')).toBeNull();
+      expect(detectIntent('')).toBeNull();
+    });
+  });
+
+  it('detects language names in any script', () => {
+    expect(detectLanguageName('हिंदी')).toBe('hi-IN');
+    expect(detectLanguageName('Hindi mein boliye')).toBe('hi-IN');
+    expect(detectLanguageName('હિન્દી')).toBe('hi-IN');
+    expect(detectLanguageName('ગુજરાતી')).toBe('gu-IN');
+    expect(detectLanguageName('English please')).toBe('en-IN');
+    expect(detectLanguageName('अंग्रेज़ी')).toBe('en-IN');
+    expect(detectLanguageName('मराठी')).toBe('mr-IN');
+    expect(detectLanguageName('address badalna hai')).toBeNull();
+  });
+
+  it('recognises stop words', () => {
+    for (const t of ['ruko', 'रुकिए', 'रुको', 'stop', 'band karo', 'બંધ કરો', 'થોભો', 'थांबा']) expect(isStop(t)).toBe(true);
+    expect(isStop('address badalna hai')).toBe(false);
+  });
+
+  it('maps documents and payment', () => {
+    expect(docTypeFrom('bijli ka bill')).toBe('electricityBill');
+    expect(docTypeFrom('લાઇટ બિલ')).toBe('electricityBill');
+    expect(docTypeFrom('मतदाता कार्ड')).toBe('voterId');
+    expect(docTypeFrom('राशन कार्ड')).toBe('rationCard');
+    expect(docTypeFrom('kiraya karar')).toBe('rentAgreement');
+    expect(paymentFrom('नकद')).toBe('cash');
+    expect(paymentFrom('gpay se')).toBe('upi');
+    expect(paymentFrom('cash baad mein dunga')).toBe('later');
+  });
+
+  it('yes / no', () => {
+    expect(isYes('हाँ ठीक है')).toBe(true);
+    expect(isYes('હા')).toBe(true);
+    expect(isNo('नहीं')).toBe(true);
+    expect(isYes('nahi')).toBe(false);
+  });
+});

@@ -7,6 +7,7 @@ export interface Caption {
   who: Speaker;
   text: string;
   ms: number;      // how long it stays
+  at: number;      // when it was shown (ms since epoch)
 }
 
 /**
@@ -24,12 +25,19 @@ export class CaptionsService {
 
   show(who: Speaker, text: string, ms = 4000): void {
     clearTimeout(this.timer);
-    const c: Caption = { id: this.nextId++, who, text, ms };
+    const c: Caption = { id: this.nextId++, who, text, ms, at: Date.now() };
     this.caption.set(c);
     if (who === 'sahayak') this.lastSahayak.set(text);
     this.timer = setTimeout(() => {
       if (this.caption()?.id === c.id) this.caption.set(null);
     }, ms);
+  }
+
+  /** Resolves once the citizen's own line has been readable for at least `minMs` (0 if none showing). */
+  holdUserLine(minMs = 1200): Promise<void> {
+    const c = this.caption();
+    const wait = c?.who === 'user' ? minMs - (Date.now() - c.at) : 0;
+    return wait > 0 ? new Promise(r => setTimeout(r, wait)) : Promise.resolve();
   }
 
   clear(): void {

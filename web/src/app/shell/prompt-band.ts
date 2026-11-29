@@ -12,6 +12,11 @@ import type { PromptKey } from '../i18n';
     @if (facade.helperVisible()) {
       <p class="m-0 mt-[6px] text-[15px] text-ink-muted" lang="en">{{ facade.helper(key()) }}</p>
     }
+    @if (facade.notice(); as notice) {
+      <p class="m-0 mt-2 inline-block rounded-lg bg-warn-bg px-3 py-1 text-[15px] font-bold text-warn-text" role="status" data-testid="notice">
+        {{ facade.t(notice) }}
+      </p>
+    }
   `,
 })
 export class PromptBand {
