@@ -131,6 +131,7 @@ export const gu = {
   'slip.timeValue': '7–10 દિવસ',
   'slip.next': 'આગળનું પગલું',
   'slip.printing': 'રસીદ નીચેથી નીકળે છે…',
+  'slip.reprint': 'રસીદ ફરી છાપો',
   'slip.finish': 'થઈ ગયું',
   'slip.st.submitted': 'જમા થયું',
   'slip.st.unverified': 'જમા થયું · અપુષ્ટ',

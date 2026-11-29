@@ -131,6 +131,7 @@ export const hi = {
   'slip.timeValue': '7–10 दिन',
   'slip.next': 'अगला कदम',
   'slip.printing': 'पर्ची नीचे से निकल रही है…',
+  'slip.reprint': 'पर्ची फिर से छापें',
   'slip.finish': 'हो गया',
   'slip.st.submitted': 'जमा हुआ',
   'slip.st.unverified': 'जमा हुआ · अपुष्ट',

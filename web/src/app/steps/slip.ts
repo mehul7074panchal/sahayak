@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { KioskFacade } from '../core/kiosk.facade';
+import { Icon } from '../shared/icon';
 import { SessionStatus } from '../core/api.types';
 import { PromptKey } from '../i18n';
 
@@ -12,6 +13,7 @@ export const SLIP_KIND: Record<SessionStatus, 'submitted' | 'unverified' | 'pend
 @Component({
   selector: 'app-step-slip',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [Icon],
   host: { class: 'flex w-full items-center justify-center gap-5' },
   template: `
     @if (facade.state().slip; as slip) {
@@ -33,6 +35,11 @@ export const SLIP_KIND: Record<SessionStatus, 'submitted' | 'unverified' | 'pend
         <div class="text-[16px] text-ink-muted">{{ facade.t('slip.printing') }}</div>
         <button type="button" (click)="facade.finishSlip()" data-testid="slip-done"
                 class="h-[66px] rounded-xl border-0 bg-ok text-[20px] font-bold text-white">{{ facade.t('slip.finish') }}</button>
+        <!-- Printer failed or the paper was missed: print the same slip again -->
+        <button type="button" (click)="facade.reprintSlip()" data-testid="slip-reprint"
+                class="flex h-[56px] items-center justify-center gap-2 rounded-xl border-2 border-navy bg-surface text-[17px] font-bold text-navy">
+          <app-icon name="print" [size]="22" color="var(--navy)" />{{ facade.t('slip.reprint') }}
+        </button>
       </div>
     }
   `,

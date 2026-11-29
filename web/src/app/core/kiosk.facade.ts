@@ -210,6 +210,8 @@ export class KioskFacade {
   retrySubmit() { this.slip.retry(); }
   /** "हो गया" on the slip. */
   finishSlip() { void this.farewell(); }
+  /** Print the same slip again (printer failed / paper missed). */
+  reprintSlip() { this.slip.reprint(); }
 
   openResume() { this.store.openResume(); }
 

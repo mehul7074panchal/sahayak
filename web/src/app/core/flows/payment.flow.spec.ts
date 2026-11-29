@@ -141,6 +141,22 @@ describe('Payment, done screen and slip', () => {
     expect(print).toHaveBeenCalledTimes(1);
   });
 
+  it('"पर्ची फिर से छापें" prints the same slip again and restarts the 30 s timer', async () => {
+    await toPayment();
+    facade.choosePayment('later');
+    await settle();
+    await advance(800);
+    expect(print).toHaveBeenCalledTimes(1);
+    await advance(25_000);
+    facade.reprintSlip();
+    expect(print).toHaveBeenCalledTimes(2);
+    expect(api['event'].mock.calls.map(c => c[1].detail)).toContainEqual({ status: 'submitted', reprint: true });
+    await advance(10_000);
+    expect(facade.step()).toBe('slip');                       // 30 s counted from the reprint
+    await advance(21_000);
+    expect(facade.thanking()).toBe(true);
+  });
+
   it('"हो गया" resets to idle without cancelling the request', async () => {
     await toPayment();
     facade.choosePayment('later');

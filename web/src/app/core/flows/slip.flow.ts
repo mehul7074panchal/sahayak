@@ -129,9 +129,26 @@ export class SlipFlow {
         window.print();   // print-only 80 mm layout (shell/print-slip.ts)
       }, PRINT_AFTER_MS));
     }
-    this.timers.push(setTimeout(() => {
+    this.armAutoReset(run);
+  }
+
+  /** "पर्ची फिर से छापें": the printer failed or the paper was missed. Same slip, print dialog again. */
+  reprint(): void {
+    const slip = this.store.state().slip;
+    if (this.store.step() !== 'slip' || !slip) return;
+    if (slip.status !== 'inProgress') this.events.log('slip_printed', { status: slip.status, reprint: true });
+    window.print();
+    this.armAutoReset(this.run);   // a fresh 30 s after reprinting
+  }
+
+  private resetTimer?: ReturnType<typeof setTimeout>;
+
+  private armAutoReset(run: number): void {
+    clearTimeout(this.resetTimer);
+    this.resetTimer = setTimeout(() => {
       if (run === this.run && this.store.step() === 'slip' && !this.store.stopped()) this.onDone();
-    }, AUTO_RESET_MS));
+    }, AUTO_RESET_MS);
+    this.timers.push(this.resetTimer);
   }
 
   /** Back to idle (the request is already saved). The facade says thank you first (onDone). */

@@ -135,6 +135,7 @@ export const en = {
   'slip.timeValue': '7–10 days',
   'slip.next': 'Next step',
   'slip.printing': 'Your slip is printing below…',
+  'slip.reprint': 'Print again',
   'slip.finish': 'Done',
   'slip.st.submitted': 'Submitted',
   'slip.st.unverified': 'Submitted · unverified',

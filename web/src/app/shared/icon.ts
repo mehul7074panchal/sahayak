@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 
 export type IconName =
   | 'mic' | 'qr' | 'hand' | 'repeat' | 'check' | 'person'
-  | 'bill' | 'voter' | 'ration' | 'rent' | 'cash' | 'scan';
+  | 'bill' | 'voter' | 'ration' | 'rent' | 'cash' | 'scan' | 'print';
 
 /** Inline stroke icons copied from the prototype (no emoji, no icon font). Decorative: aria-hidden. */
 @Component({
@@ -39,6 +39,9 @@ export type IconName =
         @case ('ration') { <path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3V4z" /><path d="M5 17a3 3 0 0 1 3-3h11M9 8h6" /> }
         @case ('rent') { <path d="M3 11l9-7 9 7" /><path d="M5 10v10h14V10M10 20v-5h4v5" /> }
         @case ('cash') { <rect x="2" y="6" width="20" height="12" rx="2" /><circle cx="12" cy="12" r="3" /><path d="M6 9v.01M18 15v.01" /> }
+        @case ('print') {
+          <path d="M6 9V3h12v6" /><rect x="3" y="9" width="18" height="8" rx="2" /><path d="M6 14h12v7H6z" />
+        }
         @case ('scan') {
           <path d="M3 7V4h3M18 4h3v3M21 17v3h-3M6 20H3v-3" />
           <rect x="7" y="7" width="4" height="4" /><rect x="13" y="7" width="4" height="4" />
