@@ -82,7 +82,7 @@ export class ResumeFlow {
     void this.conversation.ask('resume.show', text => {
       const d = parseDigits(text);
       return d.length === 6 ? `SHY-${d}` : null;
-    }).then(out => { if (out.kind === 'ok' && run === this.run) void this.lookup(out.value, 'voice', run); });
+    }, { timeoutMs: 15_000, digits: { wanted: 6, count: t => parseDigits(t).length } }).then(out => { if (out.kind === 'ok' && run === this.run) void this.lookup(out.value, 'voice', run); });
 
     const state = await this.camera.start();
     if (run !== this.run) { this.camera.stop(); return; }

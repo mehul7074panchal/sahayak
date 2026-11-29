@@ -21,6 +21,12 @@ export type SttResult =
 export interface ListenOptions {
   /** No result within this time → { silence: true }. Default 8000. */
   timeoutMs?: number;
+  /**
+   * Number entry (OTP, slip number): keep listening across the short pauses people make between
+   * digits, until `wanted` digits are heard (counted with `count`) or ~2.5 s of quiet after the last one.
+   * Providers that cannot do this may ignore it.
+   */
+  digits?: { wanted: number; count: (text: string) => number };
 }
 
 /** Strategy for speech in/out. Mock = browser Web Speech; live = server (Sarvam). */

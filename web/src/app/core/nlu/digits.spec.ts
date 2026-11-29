@@ -14,6 +14,14 @@ describe('digits', () => {
     expect(parseDigits('mera OTP hai 4 aath do नौ 1 ત્રણ')).toBe('482913');
     expect(parseDigits('double five triple zero ek')).toBe('550001');
   });
+  it('sound-alike words Chrome writes for digits', () => {
+    expect(parseDigits('for ate to nine one tree')).toBe('482913');      // en-IN mishearings
+    expect(parseDigits('चार आठ दो नो एक तीन')).toBe('482913');            // नो for नौ
+    expect(parseDigits('साथ छह पांच')).toBe('765');                       // साथ for सात
+    expect(parseDigits('चार आठ दोन नऊ एक तीन')).toBe('482913');           // Marathi
+    expect(parseDigits('ચાર આઠ બે નવ એક ત્રણ')).toBe('482913');
+  });
+
   it('otpFrom needs exactly 6 digits', () => {
     expect(otpFrom('char aath do nau ek teen')).toBe('482913');
     expect(otpFrom('char aath do')).toBeNull();

@@ -85,7 +85,13 @@ export class ConversationService {
   async ask<T>(
     key: PromptKey,
     interpret: (text: string) => T | null,
-    opts: { listenOnly?: boolean; private?: boolean; acceptSilence?: boolean; timeoutMs?: number } = {},
+    opts: {
+      listenOnly?: boolean; private?: boolean; acceptSilence?: boolean; timeoutMs?: number;
+      /** Number entry: listen across pauses until this many digits (see ListenOptions.digits). */
+      digits?: { wanted: number; count: (text: string) => number };
+      /** Pick the best of Chrome's guesses (highest score) instead of the first one that fits. */
+      score?: (value: T) => number;
+    } = {},
   ): Promise<AskOutcome<T>> {
     const turn = ++this.turn;
     const live = () => turn === this.turn;
@@ -99,7 +105,7 @@ export class ConversationService {
       }
       if (this.store.state().tapMode) return { kind: 'tap' };
 
-      const r = await this.speech.listen(this.store.lang(), { timeoutMs: opts.timeoutMs });
+      const r = await this.speech.listen(this.store.lang(), { timeoutMs: opts.timeoutMs, digits: opts.digits });
       if (!live()) return { kind: 'aborted' };
 
       if ('error' in r) {
@@ -127,10 +133,15 @@ export class ConversationService {
       const confidence = Math.round(r.confidence * 100) / 100;
       this.events.log('stt_heard', opts.private ? { confidence } : { text: r.text, confidence });
 
+      let best: { value: T; text: string; score: number } | null = null;
       for (const text of heard) {
         const value = interpret(text);
-        if (value !== null) return { kind: 'ok', value, text };
+        if (value === null) continue;
+        if (!opts.score) return { kind: 'ok', value, text };
+        const score = opts.score(value);
+        if (!best || score > best.score) best = { value, text, score };
       }
+      if (best) return { kind: 'ok', value: best.value, text: best.text };
 
       this.events.log('stt_misheard', opts.private ? undefined : { text: r.text });
       if (this.store.addFailure() >= MAX_FAILURES) return this.toTapMode('misheard', turn);

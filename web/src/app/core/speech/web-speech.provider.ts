@@ -7,15 +7,19 @@ import { gujaratiToDevanagari } from './transliterate';
 
 // Minimal typings: the Web Speech recognition API is not in lib.dom for all TS versions.
 interface RecognitionAlternative { transcript: string; confidence: number }
-interface RecognitionEvent { results: ArrayLike<ArrayLike<RecognitionAlternative>> }
+interface RecognitionResult extends ArrayLike<RecognitionAlternative> { isFinal: boolean }
+interface RecognitionEvent { results: ArrayLike<RecognitionResult> }
 interface RecognitionErrorEvent { error: string }
 interface Recognition {
   lang: string; interimResults: boolean; maxAlternatives: number; continuous: boolean;
   onstart: (() => void) | null; onend: (() => void) | null;
   onresult: ((e: RecognitionEvent) => void) | null; onerror: ((e: RecognitionErrorEvent) => void) | null;
-  start(): void; abort(): void;
+  start(): void; stop(): void; abort(): void;
 }
 type RecognitionCtor = new () => Recognition;
+
+/** Digit mode: this much quiet after the last digit ends the turn. */
+const DIGIT_END_SILENCE_MS = 2500;
 
 const ERRORS: Record<string, SpeechError> = {
   'not-allowed': 'not-allowed',
@@ -51,15 +55,19 @@ export class WebSpeechProvider implements SpeechProvider {
     return new Promise<SttResult>(resolve => {
       const rec = new Ctor();
       rec.lang = lang;
-      rec.interimResults = false;
+      const digits = opts.digits;
+      // Normal: one utterance per listen(). Digit mode: keep going across pauses ("4 8 2 … 9 1 3").
+      rec.interimResults = !!digits;
       rec.maxAlternatives = 3;
-      rec.continuous = false;   // one utterance per listen()
+      rec.continuous = !!digits;
       let result: SttResult | null = null;
+      let quiet: ReturnType<typeof setTimeout> | undefined;
 
       const timer = setTimeout(() => { result ??= { silence: true }; rec.abort(); }, opts.timeoutMs ?? DEFAULT_LISTEN_TIMEOUT_MS);
 
       const finish = (r: SttResult) => {
         clearTimeout(timer);
+        clearTimeout(quiet);
         if (this.recognition === rec) { this.recognition = undefined; this.finishListen = undefined; }
         if (this._state() === 'listening') this._state.set('idle');
         resolve(r);
@@ -69,15 +77,31 @@ export class WebSpeechProvider implements SpeechProvider {
 
       rec.onstart = () => this._state.set('listening');
       rec.onresult = e => {
-        const alts = Array.from(e.results[0] ?? []);
-        const best = alts[0];
-        if (best?.transcript.trim()) {
-          result = {
-            text: best.transcript.trim(),
-            confidence: best.confidence,
-            alternatives: alts.slice(1).map(a => a.transcript.trim()).filter(Boolean),
-          };
+        if (!digits) {
+          const alts = Array.from(e.results[0] ?? []);
+          const best = alts[0];
+          if (best?.transcript.trim()) {
+            result = {
+              text: best.transcript.trim(),
+              confidence: best.confidence,
+              alternatives: alts.slice(1).map(a => a.transcript.trim()).filter(Boolean),
+            };
+          }
+          return;
         }
+        // Digit mode: everything heard so far (final parts + the part still being spoken).
+        const parts = Array.from(e.results);
+        const finals = parts.filter(p => p.isFinal);
+        const text = parts.map(p => p[0]?.transcript.trim() ?? '').filter(Boolean).join(' ');
+        if (!text) return;
+        const conf = finals.length ? finals.reduce((s, p) => s + (p[0]?.confidence ?? 0), 0) / finals.length : 0.5;
+        // Chrome's other guesses are only comparable when the whole answer is one final part.
+        const alternatives = parts.length === 1 && finals.length === 1
+          ? Array.from(parts[0]).slice(1).map(a => a.transcript.trim()).filter(Boolean) : [];
+        result = { text, confidence: conf, alternatives };
+        clearTimeout(quiet);
+        if (digits.count(text) >= digits.wanted) { rec.stop(); return; }   // got them all
+        quiet = setTimeout(() => rec.stop(), DIGIT_END_SILENCE_MS);
       };
       rec.onerror = e => { result ??= e.error === 'no-speech' ? { silence: true } : { error: ERRORS[e.error] ?? 'other' }; };
       rec.onend = () => finish(result ?? { silence: true });

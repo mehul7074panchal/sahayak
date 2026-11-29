@@ -14,6 +14,7 @@ const MAX_RETRY_HINTS = 3;
 const FINGER_AUTO_MS = 3000;       // mock fingerprint confirms itself
 const SHOW_RESULT_MS = 1500;
 const MAX_VOICE_OTP_TRIES = 3;
+const OTP_LISTEN_MS = 15_000;     // six digits with pauses take longer than one phrase
 
 /** What the Aadhaar screen shows besides the camera. */
 export type ScanHint = null | 'retry' | 'help' | 'demoOnly';
@@ -236,7 +237,13 @@ export class IdentityFlow {
       }
       tries++;
       const key = this.store.state().otp.length ? 'identity.otpMore' : 'identity.otp';
-      const out = await this.conversation.ask(key, text => parseDigits(text) || null, { private: true });
+      const missing = 6 - this.store.state().otp.length;
+      const out = await this.conversation.ask(key, text => parseDigits(text) || null, {
+        private: true,
+        timeoutMs: OTP_LISTEN_MS,
+        digits: { wanted: missing, count: t => parseDigits(t).length },   // listen across pauses
+        score: d => Math.min(d.length, missing),                          // best of Chrome's guesses
+      });
       if (run !== this.run || this.voiceOff) return;
       if (out.kind !== 'ok') return;   // tap mode / stop / aborted: the keypad carries on
       this.store.otpAppend(out.value);
