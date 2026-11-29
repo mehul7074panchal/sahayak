@@ -192,6 +192,19 @@ describe('Identity steps (aadhaar + OTP)', () => {
       expect(facade.step()).toBe('doc');
     });
 
+    it('two silences on OTP switch that step to touch, but the next step listens again', async () => {
+      speech.script = [{ silence: true }, { silence: true }];
+      facade.fingerTapped();
+      vi.advanceTimersByTime(1000);
+      await settle(80);
+      expect(facade.tapMode()).toBe(true);
+      for (const d of '482913') facade.otpKey(d);
+      await settle();
+      expect(facade.step()).toBe('doc');
+      expect(facade.tapMode()).toBe(false);                     // voice is back on the doc step
+      expect(speech.spoken).toContain(facade.t('doc.place'));
+    });
+
     it('after 3 voice tries without 6 digits → keypad only', async () => {
       speech.script = [heard('ek'), heard('do'), heard('teen')];
       facade.fingerTapped();

@@ -171,7 +171,7 @@ export class KioskStore {
   /** Dev panel only: set sub-state flags directly. */
   devSet(p: Partial<KioskState>) { this.patch(p); }
 
-  /** Changing step resets the voice-failure count (tap mode, once on, stays for the session). */
+  /** Changing step resets the voice-failure count (the facade also ends touch mode unless the mic is unavailable). */
   private go(step: StepId, extra: Partial<KioskState> = {}) {
     this.patch({ step, stopped: false, failures: 0, ...extra });
   }

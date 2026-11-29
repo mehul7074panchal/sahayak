@@ -361,6 +361,7 @@ export class KioskFacade {
   private enterStep(step: StepId): void {
     if (this.paused) return;
     this.leaveAll(step);   // release the previous step's camera / timers
+    this.conversation.newStep();   // touch mode from the last step's misses ends here (unless the mic is unavailable)
     switch (step) {
       case 'idle':
         this.conversation.show('idle.title');   // caption only: no speech before the first touch

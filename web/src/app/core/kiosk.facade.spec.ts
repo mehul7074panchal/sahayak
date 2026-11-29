@@ -153,7 +153,7 @@ describe('KioskFacade (greet flow)', () => {
     expect(events()).toContain('session_cancelled');
   });
 
-  it('mic blocked → notice + tap mode; the task button still works', async () => {
+  it('mic blocked → notice + tap mode; the task button still works and touch mode stays on', async () => {
     speech.script = [{ error: 'not-allowed' }];
     await facade.start();
     await settle();
@@ -162,6 +162,7 @@ describe('KioskFacade (greet flow)', () => {
     facade.chooseAddressChange();
     await settle();
     expect(facade.step()).toBe('aadhaar');
+    expect(facade.tapMode()).toBe(true);                        // mic really unavailable: stays touch-only
   });
 
   it('repeat re-says the prompt and logs repeat_pressed', async () => {

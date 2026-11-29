@@ -140,6 +140,14 @@ export class ConversationService {
     }
   }
 
+  /**
+   * A step opens (or is repeated / continued): listen again. Two misses switch one step to touch;
+   * they must not silence every later step. Only a missing or blocked mic keeps touch-only on.
+   */
+  newStep(): void {
+    if (!this.micProblem() && this.store.state().tapMode) this.store.setTapMode(false);
+  }
+
   /** Mic tapped while in tap mode: try voice again. */
   enableVoice(): void {
     this.micProblem.set(null);

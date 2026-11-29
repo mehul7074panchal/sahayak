@@ -323,7 +323,7 @@ Same pattern for `OcrProvider { warm(); recognize(image: Blob|HTMLCanvasElement,
 - `captions.service.ts`: `caption = signal<{who:'sahayak'|'user', text:string}|null>`; `show(who, text, ms=4000)` replaces the current caption and clears it after `ms`. **Every** spoken line and every recognised user line goes through it (FR-22).
 - `conversation.service.ts`:
   - `say(key, params?)` → text from i18n → `captions.show('sahayak', text)` → `speech.speak(text, lang)`.
-  - `ask(key, expect)` → `say` then `listen` → user caption → NLU. Unclear: rephrase once (`key + '.simple'`). Silence: say `common.didNotHear`. **After 2 failures** → `tapMode = true`, say `common.tapInstead`, log `tap_fallback`.
+  - `ask(key, expect)` → `say` then `listen` → user caption → NLU. Unclear: rephrase once (`key + '.simple'`). Silence: say `common.didNotHear`. **After 2 failures** → `tapMode = true`, say `common.tapInstead`, log `tap_fallback`. Tap mode lasts for that step only: the next step (or Repeat / Continue) listens again. It stays on for the whole visit only when the mic is blocked or missing.
   - A global listener during any `listen()` checks for stop words first → `store.stop()`.
 - `nlu/nlu.ts`: `normalize()`, `detectIntent(text) → 'address_change'|'status'|null`, `detectLanguageName(text) → Lang|null`, `isStop(text)`, `isYes/isNo` (only for edge cases), `docTypeFrom(text)`, `paymentFrom(text)`.
 - `nlu/synonyms.ts` (extend freely):
