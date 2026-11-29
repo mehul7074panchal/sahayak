@@ -5,6 +5,7 @@ import { KioskStore } from '../kiosk.store';
 import { toApiStep } from '../steps';
 import type { Lang } from '../api.types';
 import { DEFAULT_LISTEN_TIMEOUT_MS, ListenOptions, SpeechProvider, SpeechState, SttResult } from './speech-provider';
+import { toWav16k } from './wav';
 
 const SUPPORTED: readonly Lang[] = ['gu-IN', 'hi-IN', 'en-IN', 'mr-IN'];
 const END_SILENCE_MS = 1000;         // stop ~1 s after the citizen stops talking
@@ -71,10 +72,18 @@ export class ServerSpeechProvider implements SpeechProvider {
     if (recorded === 'aborted') return { error: 'aborted' };
     if (recorded === 'silence') return { silence: true };
 
+    let wav: Blob;
+    try {
+      wav = await toWav16k(recorded);   // Sarvam accepts audio/wav, not the browser's WebM/Opus label
+    } catch {
+      this.lastError = 'audio_decode';
+      return { error: 'other' };
+    }
+
     try {
       const step = this.store.step();
       // Detect the language only at the greeting (where it is chosen); elsewhere the kiosk language is more accurate.
-      const r = await this.api.stt(recorded, lang, { detect: step === 'greet', step: toApiStep(step) });
+      const r = await this.api.stt(wav, lang, { detect: step === 'greet', step: toApiStep(step) });
       if (!r.text.trim()) return { silence: true };
       const language = SUPPORTED.includes(r.language) ? r.language : undefined;
       return { text: r.text.trim(), confidence: r.confidence, alternatives: [], language };

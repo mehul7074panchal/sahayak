@@ -29,7 +29,7 @@ public class SarvamSpeechProvider(SarvamClient sarvam, ProviderOptions options, 
         var (json, _) = await sarvam.SendAsync(() =>
         {
             var file = new ByteArrayContent(bytes);
-            file.Headers.ContentType = MediaTypeHeaderValue.Parse(string.IsNullOrWhiteSpace(contentType) ? "audio/webm" : contentType);
+            file.Headers.ContentType = new MediaTypeHeaderValue(MediaType(contentType));
             file.Headers.ContentDisposition = new ContentDispositionHeaderValue("form-data") { Name = "\"file\"", FileName = $"\"{FileName(contentType)}\"" };
             var form = new MultipartFormDataContent
             {
@@ -79,6 +79,16 @@ public class SarvamSpeechProvider(SarvamClient sarvam, ProviderOptions options, 
         c.Headers.ContentType = null;
         c.Headers.ContentDisposition = new ContentDispositionHeaderValue("form-data") { Name = $"\"{name}\"" };
         return c;
+    }
+
+    /// <summary>
+    /// Sarvam checks the file part's MIME type and rejects parameters ("audio/webm; codecs=opus" → 400),
+    /// so send the bare type. The kiosk uploads 16 kHz WAV.
+    /// </summary>
+    public static string MediaType(string? contentType)
+    {
+        var bare = (contentType ?? "").Split(';')[0].Trim().ToLowerInvariant();
+        return string.IsNullOrEmpty(bare) ? "audio/wav" : bare;
     }
 
     private static string FileName(string? contentType) => contentType switch

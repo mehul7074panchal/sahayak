@@ -50,7 +50,7 @@ export class ApiService {
   /** `detect`: let Sarvam detect the language (greeting); `step` is only used for server logs. */
   stt(audio: Blob, languageHint?: Lang, opts: { detect?: boolean; step?: string } = {}) {
     const form = new FormData();
-    form.append('audio', audio, audio.type.includes('ogg') ? 'audio.ogg' : 'audio.webm');
+    form.append('audio', audio, audio.type.includes('wav') ? 'audio.wav' : audio.type.includes('ogg') ? 'audio.ogg' : 'audio.webm');
     if (languageHint) form.append('languageHint', languageHint);
     form.append('detect', String(opts.detect ?? true));
     if (opts.step) form.append('step', opts.step);

@@ -70,6 +70,18 @@ public class SarvamTests
     }
 
     [Fact]
+    public async Task Stt_sends_the_bare_audio_type_sarvam_accepts()
+    {
+        var h = new StubHandler(_ => Json(HttpStatusCode.OK, """{"transcript":"x","language_code":"hi-IN"}"""));
+        await Speech(h).TranscribeAsync(new MemoryStream([1]), null, CancellationToken.None, "audio/wav");
+        await Speech(h).TranscribeAsync(new MemoryStream([1]), null, CancellationToken.None, "audio/webm; codecs=opus");
+        Assert.Contains("Content-Type: audio/wav", h.Seen[0].Body);
+        Assert.Contains("filename=\"audio.wav\"", h.Seen[0].Body);
+        Assert.Contains("Content-Type: audio/webm\r\n", h.Seen[1].Body);   // no "; codecs=opus"
+        Assert.DoesNotContain("codecs", h.Seen[1].Body);
+    }
+
+    [Fact]
     public async Task Stt_without_detection_sends_the_kiosk_language()
     {
         var h = new StubHandler(_ => Json(HttpStatusCode.OK, """{"transcript":"ચાર આઠ","language_code":"gu-IN"}"""));
