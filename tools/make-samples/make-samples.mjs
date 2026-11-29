@@ -1,6 +1,7 @@
 // Generates the demo images used by the kiosk's "Use sample" buttons (FAKE DATA ONLY):
 //   demo-aadhaar.png  card marked "SAMPLE — NOT A REAL AADHAAR" with the demo identity QR
 //   demo-slip.png     printed slip whose QR is the seeded request SHY-000001 (resume demo, M7)
+//   demo-electricity-bill.png  printed bill from a fictional utility (OCR demo, M5)
 // Writes to web/public/samples/ (served by the app) and samples/ (for printing).
 // Every QR is decoded again with jsQR (the same library the kiosk uses) before writing.
 
@@ -19,6 +20,8 @@ const OUT_DIRS = [join(root, 'web', 'public', 'samples'), join(root, 'samples')]
 const fonts = join(here, 'node_modules', '@fontsource', 'noto-sans', 'files');
 GlobalFonts.registerFromPath(join(fonts, 'noto-sans-latin-400-normal.woff2'), 'Noto Sans');
 GlobalFonts.registerFromPath(join(fonts, 'noto-sans-latin-700-normal.woff2'), 'Noto Sans');
+const gujFonts = join(here, 'node_modules', '@fontsource', 'noto-sans-gujarati', 'files');
+GlobalFonts.registerFromPath(join(gujFonts, 'noto-sans-gujarati-gujarati-700-normal.woff2'), 'Noto Sans Gujarati');
 
 const NAVY = '#0A2A5E', YELLOW = '#FFC629', RED = '#D93A3A', MUTED = '#3B4A63', LINE = '#D5DFEE';
 
@@ -141,6 +144,74 @@ async function makeSlip() {
   return c;
 }
 
+// Address the OCR + parser must find (DEVELOPMENT.md §8). Everything else on the bill is noise to skip.
+export const BILL_ADDRESS = 'Plot 14, Shanti Nagar Society, Udhna, Surat, Gujarat 394210';
+
+async function makeBill() {
+  const W = 1000, H = 1300;   // A4-ish portrait, printed-bill style
+  const c = createCanvas(W, H);
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillRect(0, 0, W, H);
+  ctx.textBaseline = 'alphabetic';
+
+  // Fictional utility (no real company name or logo)
+  ctx.fillStyle = NAVY;
+  ctx.fillRect(0, 0, W, 150);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.font = 'bold 44px "Noto Sans"';
+  ctx.fillText('Navrang Vij Seva (fictional)', 50, 72);
+  ctx.font = 'bold 30px "Noto Sans Gujarati"';
+  ctx.fillText('વીજળી બિલ', 50, 122);
+  ctx.font = '26px "Noto Sans"';
+  ctx.fillText('Electricity Bill', 230, 120);
+
+  // Unmissable sample mark
+  ctx.save();
+  ctx.fillStyle = RED;
+  ctx.fillRect(560, 170, 400, 70);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.font = 'bold 26px "Noto Sans"';
+  ctx.textAlign = 'center';
+  ctx.fillText('SAMPLE — NOT A REAL BILL', 760, 215);
+  ctx.restore();
+
+  const line = (label, value, y, size = 30) => {
+    ctx.fillStyle = MUTED; ctx.font = `${size}px "Noto Sans"`; ctx.fillText(label, 50, y);
+    ctx.fillStyle = NAVY; ctx.font = `bold ${size}px "Noto Sans"`; ctx.fillText(value, 400, y);
+  };
+  line('Bill date:', '05-11-2026', 300);
+  line('Bill no.:', 'NVS/2026/118342', 350);
+  line('Consumer no.:', 'SU-0042-7781', 400);
+  line('Consumer name:', 'Ramesh Kumar', 450);
+
+  // Address block
+  ctx.fillStyle = '#F4F7FC';
+  ctx.fillRect(40, 485, W - 80, 220);
+  ctx.fillStyle = NAVY;
+  ctx.font = 'bold 34px "Noto Sans"';
+  ctx.fillText('Address: Plot 14, Shanti Nagar Society', 60, 545);
+  ctx.fillText('Udhna, Surat', 60, 605);
+  ctx.fillText('Gujarat 394210', 60, 665);
+
+  // Usage and amounts (the parser must skip all of these)
+  ctx.fillStyle = LINE;
+  ctx.fillRect(40, 740, W - 80, 3);
+  line('Meter no.:', '552011', 800);
+  line('Previous reading:', '10452', 850);
+  line('Current reading:', '10638', 900);
+  line('Units consumed:', '186', 950);
+  line('Due date:', '20-11-2026', 1000);
+  ctx.fillStyle = '#FFF4D6';
+  ctx.fillRect(40, 1040, W - 80, 90);
+  line('Amount payable:', 'Rs. 1,245.00', 1098, 36);
+
+  ctx.fillStyle = MUTED;
+  ctx.font = '24px "Noto Sans"';
+  ctx.fillText('Fake data for the Sahayak prototype. Not a real bill.', 50, 1220);
+  return c;
+}
+
 function verify(canvas, expected, name) {
   const ctx = canvas.getContext('2d');
   const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
@@ -148,13 +219,17 @@ function verify(canvas, expected, name) {
   if (found?.data !== expected) throw new Error(`${name}: QR decodes to ${JSON.stringify(found?.data)}, expected ${expected}`);
 }
 
-for (const [name, make, payload] of [['demo-aadhaar.png', makeAadhaar, AADHAAR_PAYLOAD], ['demo-slip.png', makeSlip, SLIP_PAYLOAD]]) {
+for (const [name, make, payload] of [
+  ['demo-aadhaar.png', makeAadhaar, AADHAAR_PAYLOAD],
+  ['demo-slip.png', makeSlip, SLIP_PAYLOAD],
+  ['demo-electricity-bill.png', makeBill, null],
+]) {
   const canvas = await make();
-  verify(canvas, payload, name);
+  if (payload) verify(canvas, payload, name);
   const png = await canvas.encode('png');
   for (const dir of OUT_DIRS) {
     mkdirSync(dir, { recursive: true });
     writeFileSync(join(dir, name), png);
   }
-  console.log(`✔ ${name} (${canvas.width}×${canvas.height}, QR verified) → web/public/samples, samples`);
+  console.log(`✔ ${name} (${canvas.width}×${canvas.height}${payload ? ', QR verified' : ''}) → web/public/samples, samples`);
 }

@@ -300,7 +300,7 @@ export const SPEECH_PROVIDER = new InjectionToken<SpeechProvider>('SPEECH_PROVID
     ? inject(ServerSpeechProvider) : inject(WebSpeechProvider) }
 ```
 
-Same pattern for `OcrProvider { recognize(image: Blob): Promise<string> }` with `TesseractOcrProvider` and `ServerOcrProvider`.
+Same pattern for `OcrProvider { warm(); recognize(image: Blob|HTMLCanvasElement, onProgress?): Promise<{text, confidence, ms}>; terminate() }` with `TesseractOcrProvider` and `ServerOcrProvider` (`OCR_PROVIDER` token, `provideOcr()` factory).
 
 **WebSpeechProvider details**
 - `SpeechRecognition` (`webkitSpeechRecognition` fallback), `lang` = current BCP-47 code, `interimResults=false`, `maxAlternatives=3`, one utterance per `listen()`.
@@ -310,7 +310,7 @@ Same pattern for `OcrProvider { recognize(image: Blob): Promise<string> }` with 
 - Never listen while speaking (cancel recognition before `speak`, start after `onend`) to avoid hearing itself.
 
 **TesseractOcrProvider details**
-- Serve worker, core and language data from `/tesseract/` (copied into `public/` at build), set `workerPath`, `corePath`, `langPath` — **no CDN** at runtime.
+- Serve worker, core and language data from `/tesseract/` (copied from `node_modules` at build by `angular.json` assets: `tesseract.js/dist/worker.min.js`, `tesseract.js-core/*-lstm.wasm.js`, `@tesseract.js-data/{eng,guj}/4.0.0_best_int/*.traineddata.gz`), set `workerPath`, `corePath` (a directory: the SIMD build is picked when available), `langPath` — **no CDN** at runtime.
 - Languages `eng+guj`. Pre-warm the worker when the Document step starts.
 
 **AddressParser** (`ocr/address-parser.ts`): find the line with a 6-digit pincode (`/\b[1-9]\d{5}\b/` after converting Indic digits), take up to 3 non-empty lines above it plus that line, drop lines that look like amounts, dates or account numbers, join with `, `. Unit-test it with the sample bill text.
@@ -371,7 +371,7 @@ UI details: see UI-SPEC.md (overrides this section).
 | File | Content | Who makes it |
 |---|---|---|
 | `demo-aadhaar.png` | Card-like image clearly marked **"SAMPLE — NOT A REAL AADHAAR"**, name Ramesh Kumar, masked number, QR with the demo JSON (section 6) | `tools/make-samples` script (Claude Code writes it) |
-| `demo-electricity-bill.png` | Clean printed **dummy** bill: fake consumer name, address "Plot 14, Shanti Nagar Society, Udhna, Surat, Gujarat 394210", marked SAMPLE | **Mehul** (no real bill) |
+| `demo-electricity-bill.png` | Clean printed **dummy** bill from a fictional utility ("Navrang Vij Seva"): fake consumer name/number, address "Plot 14, Shanti Nagar Society, Udhna, Surat, Gujarat 394210", bill/meter/amount lines the parser must skip, marked SAMPLE — NOT A REAL BILL | `tools/make-samples` script |
 | `demo-slip.png` | A printed slip with the QR of a seeded request (`SHY-000001`) for the resume demo | script; seed that session in `Seed.cs` |
 
 Generate the two script-made images (committed; re-run only when the design changes):

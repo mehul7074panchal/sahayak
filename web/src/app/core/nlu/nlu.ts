@@ -1,6 +1,6 @@
 import type { DocType, Lang, PaymentMethod } from '../api.types';
 import { gujaratiToDevanagari } from '../speech/transliterate';
-import { ADDRESS_CHANGE, DOC_TYPES, LANGUAGE_MARKERS, LANGUAGE_NAMES, NO, PAYMENT, STATUS, STOP, YES } from './synonyms';
+import { ADDRESS_CHANGE, CHANGE, CONTINUE, DOC_TYPES, LANGUAGE_MARKERS, LANGUAGE_NAMES, NO, PAYMENT, STATUS, STOP, YES } from './synonyms';
 
 export type Intent = 'address_change' | 'status';
 
@@ -87,6 +87,22 @@ export function isYes(text: string): boolean {
 
 export function isNo(text: string): boolean {
   return containsAny(text, NO);
+}
+
+/** Confirm-step reply: go on, wants to change, or a spoken address (the correction itself). */
+export type ConfirmReply = 'yes' | 'change' | { correction: string };
+
+/**
+ * Short answers without digits are "yes" (ठीक है / हाँ / aage / ok / બરાબર) or "change" (बदलना है / नहीं);
+ * anything longer, or with a number in it, is taken as the corrected address.
+ */
+export function confirmReply(text: string): ConfirmReply | null {
+  const words = tokens(text);
+  if (!words.length) return null;
+  const short = words.length <= 4 && !/[0-9]/.test(normalize(text));
+  if (short && (containsAny(text, CHANGE) || isNo(text))) return 'change';
+  if (short && (containsAny(text, CONTINUE) || containsAny(text, YES))) return 'yes';
+  return { correction: text.trim() };
 }
 
 export function docTypeFrom(text: string): DocType | null {

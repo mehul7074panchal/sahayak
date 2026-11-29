@@ -4,6 +4,7 @@ import { ApiService } from './api.service';
 import { CaptionsService } from './captions.service';
 import { SessionView } from './api.types';
 import { KioskFacade } from './kiosk.facade';
+import { OCR_PROVIDER } from './ocr/ocr-provider';
 import { SPEECH_PROVIDER, SpeechProvider, SpeechState, SttResult } from './speech/speech-provider';
 
 /** Scripted speech engine: speak() resolves at once; listen() returns the next scripted result. */
@@ -48,7 +49,7 @@ describe('KioskFacade (greet flow)', () => {
       event: vi.fn().mockResolvedValue(undefined),
     };
     TestBed.configureTestingModule({
-      providers: [{ provide: SPEECH_PROVIDER, useValue: speech }, { provide: ApiService, useValue: api }],
+      providers: [{ provide: SPEECH_PROVIDER, useValue: speech }, { provide: ApiService, useValue: api }, { provide: OCR_PROVIDER, useValue: { warm: () => undefined, recognize: vi.fn(), terminate: vi.fn().mockResolvedValue(undefined) } }],
     });
     // The real 1.2 s "let the citizen read their line" pause is covered by the browser checks.
     vi.spyOn(TestBed.inject(CaptionsService), 'holdUserLine').mockResolvedValue();

@@ -57,7 +57,6 @@ export class IdentityFlow {
   readonly keypadVisible = signal(false);
 
   private run = 0;
-  private video: HTMLVideoElement | null = null;
   private scan?: AbortController;
   private timers: ReturnType<typeof setTimeout>[] = [];
   private busy = false;       // an identity / OTP request is in flight
@@ -73,10 +72,6 @@ export class IdentityFlow {
     this.timers = [];
     this.camera.stop();
     this.busy = false;
-  }
-
-  attachVideo(el: HTMLVideoElement | null): void {
-    this.video = el;
   }
 
   // ---------------------------------------------------------------- aadhaar
@@ -127,7 +122,7 @@ export class IdentityFlow {
     };
     this.timers.push(setTimeout(hint, RETRY_AFTER_MS));
 
-    void this.qr.scanVideo(() => (this.video?.isConnected ? this.video : null), scan.signal).then(payload => {
+    void this.qr.scanVideo(() => this.camera.frameSource(), scan.signal).then(payload => {
       if (payload && run === this.run) void this.handleQr(payload, 'camera', run);
     });
   }

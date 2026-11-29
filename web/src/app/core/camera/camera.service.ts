@@ -10,7 +10,15 @@ export type CameraState = 'off' | 'starting' | 'live' | 'no-camera' | 'denied';
 export class CameraService {
   readonly state = signal<CameraState>('off');
   readonly stream = signal<MediaStream | null>(null);
+  /** The <video> showing the stream (set by the camera view); null when none is on screen. */
+  readonly video = signal<HTMLVideoElement | null>(null);
   private request = 0;
+
+  /** The on-screen video if it is still in the page and has a frame. */
+  frameSource(): HTMLVideoElement | null {
+    const v = this.video();
+    return v?.isConnected && v.readyState >= 2 && v.videoWidth ? v : null;
+  }
 
   async start(): Promise<CameraState> {
     if (this.state() === 'live' || this.state() === 'starting') return this.state();

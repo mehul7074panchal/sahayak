@@ -8,6 +8,7 @@ import { CaptionsService } from '../captions.service';
 import { KioskFacade } from '../kiosk.facade';
 import { classifyQr } from './identity.flow';
 import { QrScannerService } from '../qr/qr-scanner.service';
+import { OCR_PROVIDER } from '../ocr/ocr-provider';
 import { SPEECH_PROVIDER, SpeechProvider, SpeechState, SttResult } from '../speech/speech-provider';
 
 class FakeSpeech implements SpeechProvider {
@@ -26,6 +27,8 @@ class FakeSpeech implements SpeechProvider {
 class FakeCamera {
   readonly state = signal<CameraState>('off');
   readonly stream = signal<MediaStream | null>(null);
+  readonly video = signal<HTMLVideoElement | null>(null);
+  frameSource() { return null; }
   next: CameraState = 'live';
   start = vi.fn(async () => { this.state.set(this.next); return this.next; });
   stop = vi.fn(() => this.state.set('off'));
@@ -69,6 +72,7 @@ describe('Identity steps (aadhaar + OTP)', () => {
         { provide: ApiService, useValue: api },
         { provide: CameraService, useValue: camera },
         { provide: QrScannerService, useValue: qr },
+        { provide: OCR_PROVIDER, useValue: { warm: () => undefined, recognize: vi.fn(), terminate: vi.fn().mockResolvedValue(undefined) } },
       ],
     });
     vi.spyOn(TestBed.inject(CaptionsService), 'holdUserLine').mockResolvedValue();

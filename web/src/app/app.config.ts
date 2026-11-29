@@ -3,6 +3,7 @@ import { ApplicationConfig, inject, provideAppInitializer, provideBrowserGlobalE
 import { provideRouter } from '@angular/router';
 import { routes } from './app.routes';
 import { Capabilities } from './core/capabilities';
+import { provideOcr } from './core/ocr/ocr.factory';
 import { provideSpeech } from './core/speech/speech.factory';
 
 // Zoneless + standalone are Angular 22 defaults (no zone.js).
@@ -13,5 +14,6 @@ export const appConfig: ApplicationConfig = {
     provideRouter(routes),
     provideAppInitializer(() => inject(Capabilities).load()),
     provideSpeech(),   // Strategy + Factory: Web Speech (mock) or server (Sarvam)
+    provideOcr(),      // Strategy + Factory: Tesseract.js (mock) or server (Azure DI)
   ],
 };

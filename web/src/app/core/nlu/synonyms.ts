@@ -53,6 +53,11 @@ export const PAYMENT: Record<PaymentMethod, string[]> = {
   upi: ['upi', 'phonepe', 'gpay', 'google pay', 'paytm', 'यूपीआई', 'फोनपे', 'पेटीएम', 'યુપીઆઈ', 'ફોનપે'],
 };
 
+/** "Go on" in the confirm step (EN / Hinglish / HI / GU / MR). */
+export const CONTINUE = ['aage', 'age', 'aage chalo', 'chalo', 'continue', 'next', 'proceed', 'आगे', 'चलो', 'આગળ', 'ચાલો', 'पुढे'];
+/** "I want to change it" (without saying the new address yet). */
+export const CHANGE = ['badalna', 'badalni', 'change', 'galat', 'बदलना', 'बदलनी', 'गलत', 'बदलो', 'બદલવું', 'બદલો', 'ખોટું', 'बदलायचा'];
+
 export const YES = ['haan', 'han', 'ha', 'yes', 'ok', 'okay', 'theek', 'thik', 'sahi', 'हाँ', 'हां', 'ठीक', 'सही', 'जी', 'હા', 'બરાબર', 'હાં', 'होय', 'बरोबर'];
 export const NO = ['nahi', 'nahin', 'no', 'na', 'नहीं', 'नही', 'ना', 'ના', 'નહીં', 'નથી', 'नाही'];
 

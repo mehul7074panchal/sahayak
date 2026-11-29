@@ -1,6 +1,6 @@
 import { Injectable, computed, signal } from '@angular/core';
 import type { PromptKey } from '../i18n/prompts.en';
-import { DocType, IdentityView, Lang, PaymentMethod, SessionView } from './api.types';
+import { AddressView, DocType, IdentityView, Lang, PaymentMethod, SessionView } from './api.types';
 import { StepId, progressOf } from './steps';
 
 export const DEFAULT_LANG: Lang = 'gu-IN';
@@ -97,6 +97,14 @@ export class KioskStore {
   documentRead(text: string, type: DocType) { this.patch({ ocrAddress: text, picked: type }); this.go('confirm'); }
   keepAddress() { this.go('payment'); }
   correctAddress(_text: string) { this.patch({ changed: true }); }
+  /** Result of POST /address: final address + score; not verified → "changed" warning, unverified slip. */
+  addressSaved(r: AddressView) {
+    const s = this._state().session;
+    this.patch({
+      session: s ? { ...s, finalAddress: r.finalAddress, matchScore: r.matchScore } : s,
+      changed: !r.verified, unverified: !r.verified,
+    });
+  }
   pay(method: PaymentMethod) {
     if (method === 'later') this.go('slip', { pending: true });
     else this.go(method);

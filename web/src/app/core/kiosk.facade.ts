@@ -1,10 +1,12 @@
 import { Injectable, computed, effect, inject, untracked } from '@angular/core';
 import { translate, type Params, type PromptKey } from '../i18n';
 import { ApiService } from './api.service';
+import { CameraService } from './camera/camera.service';
 import { DocType, Lang } from './api.types';
 import { CaptionsService, Speaker } from './captions.service';
 import { ConversationService } from './conversation.service';
 import { EventsService } from './events.service';
+import { DOC_LABEL, DocumentFlow } from './flows/document.flow';
 import { IdentityFlow } from './flows/identity.flow';
 import { KioskState, KioskStore, VoiceState } from './kiosk.store';
 import { Intent, detectIntent, detectLanguageName, guessLanguage } from './nlu/nlu';
@@ -33,6 +35,8 @@ export class KioskFacade {
   private readonly settings = inject(UiSettings);
   private readonly speech = inject(SPEECH_PROVIDER);
   private readonly identity = inject(IdentityFlow);
+  private readonly camera = inject(CameraService);
+  private readonly document = inject(DocumentFlow);
 
   /** The full "machine" greeting is said once per session; later re-asks use the short form. */
   private greeted = false;
@@ -61,6 +65,14 @@ export class KioskFacade {
   readonly cameraStream = this.identity.cameraStream;
   readonly scanHint = this.identity.scanHint;
   readonly keypadVisible = this.identity.keypadVisible;
+
+  // Document + confirm steps
+  readonly docPhase = this.document.docPhase;
+  readonly docHint = this.document.docHint;
+  readonly ocrProgress = this.document.ocrProgress;
+  readonly confirmPhase = this.document.confirmPhase;
+  /** Name of the chosen document in the current language ("बिजली बिल"). */
+  readonly docName = computed(() => this.t(DOC_LABEL[this.store.state().picked ?? 'electricityBill']));
 
   /** One-line notice when voice input is unavailable (mic blocked / missing). */
   readonly notice = computed<PromptKey | null>(() => (this.conversation.micProblem() ? 'common.micUnavailable' : null));
@@ -122,14 +134,19 @@ export class KioskFacade {
   }
 
   /** Camera view hands over its <video> so frames can be scanned (null when it goes away). */
-  attachVideo(el: HTMLVideoElement | null) { this.identity.attachVideo(el); }
+  attachVideo(el: HTMLVideoElement | null) { this.camera.video.set(el); }
   useSampleAadhaar() { void this.identity.useSample(); }
   fingerTapped() { this.identity.fingerPlaced('tap'); }
   otpKey(digit: string) { this.identity.otpKey(digit); }
   otpBackspace() { this.identity.otpBackspace(); }
   otpClear() { this.identity.otpClear(); }
 
-  pickDocument(type: DocType) { this.store.documentPicked(type); }
+  pickDocument(type: DocType) { this.document.choose(type); }
+  useSampleBill() { void this.document.useSample(); }
+  takePhoto() { this.document.takePhoto(); }
+  keepAddress() { this.document.keep(); }
+  changeAddress() { this.document.change(); }
+  continueUnverified() { this.document.continueUnverified(); }
 
   openResume() { this.store.openResume(); }
 
@@ -149,6 +166,8 @@ export class KioskFacade {
   stop(via: 'key' | 'voice' = 'key'): void {
     this.conversation.abort();
     this.identity.leave();   // camera off, timers cleared
+    this.document.leave(this.store.step());
+    this.camera.stop();
     this.store.stop();
     if (via === 'key') {
       this.captions.show('user', this.t('keys.stop'), 1200);
@@ -166,6 +185,7 @@ export class KioskFacade {
   restart(): void {
     this.conversation.abort();
     this.identity.leave();
+    this.document.leave('idle');
     if (this.store.step() !== 'idle') this.events.log('session_cancelled');
     this.greeted = false;
     this.store.reset();
@@ -191,6 +211,7 @@ export class KioskFacade {
   private enterStep(step: StepId): void {
     this.conversation.abort();
     this.identity.leave();   // release the previous step's camera / timers
+    this.document.leave(step);
     switch (step) {
       case 'idle':
         this.conversation.show('idle.title');   // caption only: no speech before the first touch
@@ -205,8 +226,14 @@ export class KioskFacade {
       case 'identity':
         this.identity.enterIdentity();
         return;
+      case 'doc':
+        this.document.enterDoc();
+        return;
+      case 'confirm':
+        void this.document.enterConfirm();
+        return;
       default:
-        // Steps without voice input yet (M5+): say the prompt.
+        // Steps without voice input yet (M6+): say the prompt.
         void this.conversation.say(this.store.promptKey());
     }
   }

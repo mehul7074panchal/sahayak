@@ -10,6 +10,7 @@ import { SPEECH_PROVIDER, SpeechError, isHeard } from './speech/speech-provider'
 /** Result of one ask(): the interpreted answer, a switch to touch, a stop word, or cancelled. */
 export type AskOutcome<T> =
   | { kind: 'ok'; value: T; text: string }
+  | { kind: 'silence' }
   | { kind: 'tap' }
   | { kind: 'stop' }
   | { kind: 'aborted' };
@@ -54,6 +55,11 @@ export class ConversationService {
     await this.speech.speak(text, lang);
   }
 
+  /** Text of a key in the current language (no caption, no voice). */
+  text(key: PromptKey, params?: Params): string {
+    return translate(this.store.lang(), key, params);
+  }
+
   /** Caption only, no voice (idle screen: browsers block speech before the first touch). */
   show(key: PromptKey): void {
     this.captions.show('sahayak', translate(this.store.lang(), key));
@@ -64,8 +70,14 @@ export class ConversationService {
    * Unclear: rephrase once with `key.simple`, then "not understood". Silence: "did not hear".
    * After 2 failures on a step: tap mode. Returns 'tap' at once if tap mode is already on.
    * `private`: never put what was heard into events (OTP).
+   * `acceptSilence`: silence is an answer (returns 'silence', no re-prompt, no failure), e.g. the
+   * confirm step's auto-continue. `timeoutMs`: listening window (default 8 s).
    */
-  async ask<T>(key: PromptKey, interpret: (text: string) => T | null, opts: { listenOnly?: boolean; private?: boolean } = {}): Promise<AskOutcome<T>> {
+  async ask<T>(
+    key: PromptKey,
+    interpret: (text: string) => T | null,
+    opts: { listenOnly?: boolean; private?: boolean; acceptSilence?: boolean; timeoutMs?: number } = {},
+  ): Promise<AskOutcome<T>> {
     const turn = ++this.turn;
     const live = () => turn === this.turn;
     let prompt: PromptKey | null = opts.listenOnly ? null : key;
@@ -78,7 +90,7 @@ export class ConversationService {
       }
       if (this.store.state().tapMode) return { kind: 'tap' };
 
-      const r = await this.speech.listen(this.store.lang());
+      const r = await this.speech.listen(this.store.lang(), { timeoutMs: opts.timeoutMs });
       if (!live()) return { kind: 'aborted' };
 
       if ('error' in r) {
@@ -87,6 +99,7 @@ export class ConversationService {
       }
 
       if (!isHeard(r)) {
+        if (opts.acceptSilence) return { kind: 'silence' };
         this.events.log('silence_timeout');
         if (this.store.addFailure() >= MAX_FAILURES) return this.toTapMode('silence', turn);
         prompt = 'common.didNotHear';
