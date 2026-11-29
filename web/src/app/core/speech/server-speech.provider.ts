@@ -129,7 +129,7 @@ export class ServerSpeechProvider implements SpeechProvider {
         if (recorder.state !== 'inactive') recorder.stop(); else done();
       };
       const done = () => {
-        void ctx.close();
+        if (ctx.state !== 'closed') ctx.close().catch(() => undefined);   // done() can run twice (stop + onstop)
         this._state.set('idle');
         this.stopAll = undefined;
         resolve(outcome === 'speech' && chunks.length ? new Blob(chunks, { type: recorder.mimeType || 'audio/webm' })

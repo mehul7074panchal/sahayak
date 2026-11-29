@@ -34,6 +34,6 @@ export async function toWav16k(recording: Blob): Promise<Blob> {
     const rendered = await offline.startRendering();
     return encodeWav(rendered.getChannelData(0));
   } finally {
-    void decoder.close();
+    decoder.close().catch(() => undefined);
   }
 }
