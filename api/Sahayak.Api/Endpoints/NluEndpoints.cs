@@ -27,6 +27,7 @@ public static class NluEndpoints
                 log.Turn("llm", step, req.Text.Length, timer.ElapsedMilliseconds, intent: intent, rawText: req.Text);
                 return Results.Ok(new NluIntentView(intent));
             });
-        });
+        }).WithTags("Live (Sarvam / Azure)").WithSummary("Pick one allowed intent from free text (LLM; live mode, else 503)")
+          .Produces<NluIntentView>().ProducesProblem(503);
     }
 }

@@ -15,18 +15,18 @@ public static partial class SessionEndpoints
 {
     public static void MapSessionEndpoints(this RouteGroupBuilder api)
     {
-        var sessions = api.MapGroup("/sessions");
+        var sessions = api.MapGroup("/sessions").WithTags("Citizen flow");
 
-        sessions.MapPost("/", Create);
-        sessions.MapGet("/{requestNo}", GetByRequestNo);
-        sessions.MapPost("/{id:guid}/language", SetLanguage);
-        sessions.MapPost("/{id:guid}/identity", Identity);
-        sessions.MapPost("/{id:guid}/otp/verify", VerifyOtp);
-        sessions.MapPost("/{id:guid}/address", Address);
-        sessions.MapPost("/{id:guid}/payment", Payment);
-        sessions.MapPost("/{id:guid}/submit", Submit);
-        sessions.MapPost("/{id:guid}/events", ClientEvent);
-        sessions.MapPatch("/{id:guid}/step", SaveStep);
+        sessions.MapPost("/", Create).WithSummary("1. Start a visit (kioskId optional, default GJ-SURAT-01)").Produces<SessionView>(201);
+        sessions.MapGet("/{requestNo}", GetByRequestNo).WithSummary("Status by request number, e.g. SHY-000001 (resume screen)").Produces<SessionStatusView>();
+        sessions.MapPost("/{id:guid}/language", SetLanguage).WithSummary("Change language: gu-IN | hi-IN | en-IN | mr-IN").Produces<SessionView>();
+        sessions.MapPost("/{id:guid}/identity", Identity).WithSummary("2. Aadhaar QR payload (demo QR) → masked name / Aadhaar / mobile").Produces<IdentityView>();
+        sessions.MapPost("/{id:guid}/otp/verify", VerifyOtp).WithSummary("3. OTP (mock: any 6 digits)").Produces<OtpView>();
+        sessions.MapPost("/{id:guid}/address", Address).WithSummary("4. Address from the document (+ spoken correction) → match score").Produces<AddressView>();
+        sessions.MapPost("/{id:guid}/payment", Payment).WithSummary("5. Payment: upi | cash | later, amount 50").Produces<SessionView>();
+        sessions.MapPost("/{id:guid}/submit", Submit).WithSummary("6. Submit → acknowledgement slip").Produces<SlipView>();
+        sessions.MapPost("/{id:guid}/events", ClientEvent).WithSummary("Kiosk audit event (e.g. slip_printed)");
+        sessions.MapPatch("/{id:guid}/step", SaveStep).WithSummary("Save for later at a step (resume with the request number)");
     }
 
     private static async Task<IResult> Create(CreateSessionRequest? req, AppDb db, RequestNumberGenerator numbers, EventLog log, CancellationToken ct)

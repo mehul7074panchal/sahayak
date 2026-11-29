@@ -10,6 +10,7 @@ public static class CapabilitiesEndpoints
     {
         // Drives the Angular engine factories. Says which engine is used, never a key.
         api.MapGet("/capabilities", (ProviderFactory providers) =>
-            new CapabilitiesView(providers.SpeechEngine, providers.OcrEngine, Fees.AddressChange, providers.Mode));
+            new CapabilitiesView(providers.SpeechEngine, providers.OcrEngine, Fees.AddressChange, providers.Mode))
+            .WithTags("System").WithSummary("Mode (dev | live) and engines in use; never a key");
     }
 }

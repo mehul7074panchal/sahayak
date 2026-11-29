@@ -2,6 +2,8 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.HttpLogging;
 using Microsoft.EntityFrameworkCore;
+using Sahayak.Api;
+using Sahayak.Api.Contracts;
 using Sahayak.Api.Data;
 using Sahayak.Api.Endpoints;
 using Sahayak.Api.Providers;
@@ -11,6 +13,7 @@ var builder = WebApplication.CreateBuilder(args);
 
 
 builder.Services.AddProblemDetails();
+builder.Services.AddSahayakOpenApi();
 builder.Services.ConfigureHttpJsonOptions(o =>
     o.SerializerOptions.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.CamelCase)));
 
@@ -94,10 +97,13 @@ app.UseExceptionHandler();
 app.UseStatusCodePages();
 app.UseHttpLogging();
 
+if (OpenApiSetup.Enabled(app.Configuration)) app.MapSahayakOpenApi();   // /api/swagger
+
 var api = app.MapGroup("/api");
 
 // Used by the Docker healthcheck and by nginx smoke tests.
-api.MapGet("/health", () => Results.Ok(new { status = "ok" }));
+api.MapGet("/health", () => Results.Ok(new HealthView("ok")))
+    .WithTags("System").WithSummary("Health check (Docker healthcheck)");
 api.MapCapabilitiesEndpoints();
 api.MapKioskEndpoints();
 api.MapSessionEndpoints();

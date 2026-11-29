@@ -40,7 +40,9 @@ public static class DiagnosticsEndpoints
                 return $"intent {intent}";
             });
             return Results.Ok(new SarvamReport(true, options.Mode, true, options.SarvamSttModel, options.SarvamTtsModel, options.SarvamLlmModel, tts, stt, llmCheck));
-        }).AddEndpointFilter<OperatorPinFilter>();
+        }).RequireOperatorPin().WithTags("Operator")
+          .WithSummary("Live check of Sarvam: one real TTS, STT and LLM call (live mode; costs a few credits)")
+          .Produces<SarvamReport>();
     }
 
     private static async Task<Check> Run(Func<Task<string>> call)

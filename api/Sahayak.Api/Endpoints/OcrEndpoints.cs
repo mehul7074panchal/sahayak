@@ -33,6 +33,8 @@ public static class OcrEndpoints
                 log.Turn("ocr", "document", text.Length, timer.ElapsedMilliseconds);
                 return Results.Ok(new OcrView(text));
             });
-        });
+        }).WithTags("Live (Sarvam / Azure)").WithSummary("Read the text of a document photo with Azure (live mode, else 503)")
+          .WithMetadata(new MultipartUpload("image", "JPEG or PNG, max 4 MB (e.g. samples/demo-electricity-bill.png)"))
+          .Produces<OcrView>().ProducesProblem(503);
     }
 }

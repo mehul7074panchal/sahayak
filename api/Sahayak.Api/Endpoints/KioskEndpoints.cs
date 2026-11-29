@@ -15,7 +15,7 @@ public static class KioskEndpoints
         {
             var k = await db.Kiosks.AsNoTracking().FirstAsync(x => x.Id == Seed.KioskId, ct);
             return Results.Ok(new KioskView(k.Id, k.State, k.DefaultLanguage));
-        });
+        }).WithTags("Kiosk").WithSummary("Kiosk settings (id, state, default language)").Produces<KioskView>();
         // PUT /kiosk: update kiosk state and default language
         kiosk.MapPut("/", async (KioskUpdateRequest req, AppDb db, CancellationToken ct) =>
         {
@@ -30,6 +30,7 @@ public static class KioskEndpoints
             k.DefaultLanguage = req.DefaultLanguage!;
             await db.SaveChangesAsync(ct);
             return Results.Ok(new KioskView(k.Id, k.State, k.DefaultLanguage));
-        }).AddEndpointFilter<OperatorPinFilter>();
+        }).RequireOperatorPin().WithTags("Kiosk").WithSummary("Change state and default language (gu-IN | hi-IN | en-IN | mr-IN)")
+          .Produces<KioskView>().ProducesValidationProblem(422);
     }
 }

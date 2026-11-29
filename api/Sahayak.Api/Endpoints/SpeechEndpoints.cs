@@ -37,7 +37,11 @@ public static class SpeechEndpoints
                 log.Turn("stt", step, r.Text.Length, timer.ElapsedMilliseconds, r.Language, r.Confidence, rawText: r.Text);
                 return Results.Ok(new SttView(r.Text, r.Language, r.Confidence));
             });
-        });
+        }).WithTags("Live (Sarvam / Azure)").WithSummary("Speech to text with Sarvam (live mode, else 503)")
+          .WithMetadata(new MultipartUpload("audio", "WAV, 16 kHz mono, max ~10 s",
+              ("languageHint", "gu-IN | hi-IN | en-IN | mr-IN (optional)"), ("detect", "true = auto-detect the language (default)"),
+              ("step", "kiosk step, for logs only (optional)")))
+          .Produces<SttView>().ProducesProblem(503);
 
         // POST /speech/tts — {text, language}; voice per language (SARVAM_TTS_SPEAKER_<LANG>), cached
         speech.MapPost("/tts", async (TtsRequest req, ProviderFactory providers, SpeechLog log, CancellationToken ct) =>
@@ -53,7 +57,8 @@ public static class SpeechEndpoints
                 log.Turn("tts", null, req.Text.Length, timer.ElapsedMilliseconds, req.Language);
                 return Results.File(audio, "audio/wav");
             });
-        });
+        }).WithTags("Live (Sarvam / Azure)").WithSummary("Text to speech with Sarvam → WAV (live mode, else 503)")
+          .Produces(200, contentType: "audio/wav").ProducesProblem(503);
     }
 }
 
