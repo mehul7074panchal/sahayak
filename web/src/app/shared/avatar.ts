@@ -3,8 +3,8 @@ import { KioskFacade } from '../core/kiosk.facade';
 import { AvatarState } from '../core/kiosk.store';
 
 /**
- * The illustrated Sahayak character (UI-SPEC §3, §4), SVG copied from the prototype.
- * Clearly a drawn machine assistant, never a real person or official.
+ * The illustrated Sahayak character (UI-SPEC §3, §4): a woman in a navy kurta with a saffron/green dupatta
+ * (Bol Bharat colours), matching the female Sarvam voices. Clearly a drawn machine assistant, never a real person or official.
  * Speaking → mouth moves; listening → status chip with pulsing dot; always blinks.
  * Happy (done screen) → wide open smile. (Breathing comes later.)
  */
@@ -15,27 +15,40 @@ import { AvatarState } from '../core/kiosk.store';
   template: `
     <svg width="250" height="300" viewBox="0 0 280 336" role="img" aria-label="Sahayak, an illustrated machine assistant">
       <circle cx="140" cy="150" r="128" fill="#DCE7F7" />
+      <!-- long hair behind the shoulders -->
+      <path d="M76 128C72 66 104 46 140 46s68 20 64 82l8 108q-72 22-144 0z" fill="#2B1D14" />
+      <!-- kurta, round neckline with a gold edge -->
       <path d="M30 336c6-70 50-106 110-106s104 36 110 106z" fill="#1E4C8F" />
-      <path d="M112 232l28 30 28-30" fill="#FFFFFF" />
+      <path d="M114 231q26 34 52 0" fill="#C98B5C" stroke="#F2B53A" stroke-width="3" />
+      <!-- dupatta over one shoulder: saffron with a green border (Bol Bharat colours) -->
+      <path d="M86 240q-22 44-26 96h34q2-50 24-92z" fill="#F07A22" />
+      <path d="M86 240q-22 44-26 96" stroke="#13924B" stroke-width="4" fill="none" />
       <rect x="166" y="270" width="58" height="24" rx="5" fill="#FFC629" />
       <text x="195" y="287" text-anchor="middle" font-size="13" font-weight="700" fill="#0A2A5E"
             font-family="Noto Sans Devanagari, sans-serif">सहायक</text>
-      <rect x="122" y="196" width="36" height="40" rx="10" fill="#C98B5C" />
-      <ellipse cx="78" cy="132" rx="11" ry="16" fill="#C98B5C" />
-      <ellipse cx="202" cy="132" rx="11" ry="16" fill="#C98B5C" />
-      <ellipse cx="140" cy="128" rx="62" ry="74" fill="#D9A06F" />
-      <path d="M78 118c0-46 28-70 62-70s64 22 64 68c-10-20-28-30-48-32-16 12-46 18-78 34z" fill="#2B1D14" />
-      <path d="M104 112q12-8 24 0M152 112q12-8 24 0" stroke="#2B1D14" stroke-width="4" fill="none" stroke-linecap="round" />
-      <ellipse class="blink" cx="116" cy="130" rx="7" ry="9" fill="#2B1D14" />
-      <ellipse class="blink" cx="164" cy="130" rx="7" ry="9" fill="#2B1D14" />
-      <path d="M140 136q-6 16 2 20" stroke="#B07A50" stroke-width="3" fill="none" stroke-linecap="round" />
+      <rect x="123" y="194" width="34" height="42" rx="10" fill="#C98B5C" />
+      <ellipse cx="81" cy="132" rx="10" ry="15" fill="#C98B5C" />
+      <ellipse cx="199" cy="132" rx="10" ry="15" fill="#C98B5C" />
+      <circle cx="81" cy="151" r="4.5" fill="#F2B53A" />
+      <circle cx="199" cy="151" r="4.5" fill="#F2B53A" />
+      <ellipse cx="140" cy="130" rx="58" ry="71" fill="#D9A06F" />
+      <!-- hair: centre parting, framing the face -->
+      <path d="M80 136C76 78 104 54 140 54s64 24 60 82c-6-30-22-50-58-54h-4c-36 4-52 24-58 54z" fill="#2B1D14" />
+      <path d="M140 56v24" stroke="#4A3324" stroke-width="2" stroke-linecap="round" />
+      <circle cx="104" cy="152" r="9" fill="#E8836B" opacity=".25" />
+      <circle cx="176" cy="152" r="9" fill="#E8836B" opacity=".25" />
+      <path d="M105 113q11-7 22-1M153 112q11-6 22 1" stroke="#2B1D14" stroke-width="3" fill="none" stroke-linecap="round" />
+      <ellipse class="blink" cx="116" cy="131" rx="6.5" ry="8.5" fill="#2B1D14" />
+      <ellipse class="blink" cx="164" cy="131" rx="6.5" ry="8.5" fill="#2B1D14" />
+      <path d="M110 126l-4-3M170 126l4-3" stroke="#2B1D14" stroke-width="2" stroke-linecap="round" />
+      <path d="M140 138q-5 13 2 17" stroke="#B07A50" stroke-width="3" fill="none" stroke-linecap="round" />
       @if (speaking()) {
-        <ellipse class="talk" data-testid="mouth-talk" cx="140" cy="172" rx="16" ry="11" fill="#7A2E2E" />
+        <ellipse class="talk" data-testid="mouth-talk" cx="140" cy="172" rx="14" ry="10" fill="#9E3B45" />
       } @else if (state() === 'happy') {
-        <path data-testid="mouth-happy" d="M114 164q26 30 52 0z" fill="#7A2E2E" stroke="#7A2E2E" stroke-width="3" stroke-linejoin="round" />
-        <path d="M124 166q16 6 32 0" stroke="#FFFFFF" stroke-width="3" fill="none" stroke-linecap="round" />
+        <path data-testid="mouth-happy" d="M116 164q24 28 48 0z" fill="#9E3B45" stroke="#9E3B45" stroke-width="3" stroke-linejoin="round" />
+        <path d="M125 166q15 6 30 0" stroke="#FFFFFF" stroke-width="3" fill="none" stroke-linecap="round" />
       } @else {
-        <path d="M122 168q18 16 36 0" stroke="#7A2E2E" stroke-width="4" fill="none" stroke-linecap="round" />
+        <path d="M124 168q16 14 32 0" stroke="#9E3B45" stroke-width="4" fill="none" stroke-linecap="round" />
       }
     </svg>
 
