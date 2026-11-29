@@ -17,11 +17,24 @@ public class ProviderOptions
     public string? SpeechProvider { get; init; }   // override: webspeech | sarvam
     public string? OcrProvider { get; init; }      // override: tesseract | azure
 
-    // Sarvam (live speech). Defaults follow Sarvam's docs (Nov 2026): STT saaras:v4, TTS bulbul:v3.
+    // Sarvam (live speech + LLM). Defaults follow docs.sarvam.ai (read 29 Nov 2026).
     public string SarvamBaseUrl { get; init; } = "https://api.sarvam.ai";
     public string SarvamSttModel { get; init; } = "saaras:v4";
-    public string SarvamTtsModel { get; init; } = "bulbul:v3";
-    public string SarvamTtsSpeaker { get; init; } = "shubh";
+    /// <summary>transcribe | codemix | verbatim | translit | translate (saaras:v3/v4 only).</summary>
+    public string SarvamSttMode { get; init; } = "codemix";
+    public string SarvamTtsModel { get; init; } = "bulbul:v4-flash";
+    /// <summary>Fallback speaker when a language has none of its own.</summary>
+    public string SarvamTtsSpeaker { get; init; } = "pooja_gu_conversational";
+    /// <summary>Per-language speakers (SARVAM_TTS_SPEAKER_GU / _HI / _MR / _EN).</summary>
+    public IReadOnlyDictionary<string, string> SarvamTtsSpeakers { get; init; } = new Dictionary<string, string>();
+    public int SarvamTtsSampleRate { get; init; } = 22050;
+    public string SarvamLlmModel { get; init; } = "sarvam-105b-conversations";
+    /// <summary>SAHAYAK_DEV=true: raw recognised text may appear in logs (masked, never on OTP).</summary>
+    public bool DevLogging { get; init; }
+
+    /// <summary>Speaker for a language: SARVAM_TTS_SPEAKER_&lt;LANG&gt; or the fallback.</summary>
+    public string SpeakerFor(string language) =>
+        SarvamTtsSpeakers.TryGetValue(language[..2].ToUpperInvariant(), out var s) ? s : SarvamTtsSpeaker;
 
     public static ProviderOptions FromConfig(IConfiguration c) => new()
     {
@@ -32,8 +45,15 @@ public class ProviderOptions
         OcrProvider = c["OCR_PROVIDER"]?.Trim().ToLowerInvariant(),
         SarvamBaseUrl = OrDefault(c["SARVAM_BASE_URL"], "https://api.sarvam.ai").TrimEnd('/'),
         SarvamSttModel = OrDefault(c["SARVAM_STT_MODEL"], "saaras:v4"),
-        SarvamTtsModel = OrDefault(c["SARVAM_TTS_MODEL"], "bulbul:v3"),
-        SarvamTtsSpeaker = OrDefault(c["SARVAM_TTS_SPEAKER"], "shubh"),
+        SarvamSttMode = OrDefault(c["SARVAM_STT_MODE"], "codemix"),
+        SarvamTtsModel = OrDefault(c["SARVAM_TTS_MODEL"], "bulbul:v4-flash"),
+        SarvamTtsSpeaker = OrDefault(c["SARVAM_TTS_SPEAKER"], "pooja_gu_conversational"),
+        SarvamTtsSpeakers = new[] { "GU", "HI", "MR", "EN" }
+            .Where(l => !string.IsNullOrWhiteSpace(c[$"SARVAM_TTS_SPEAKER_{l}"]))
+            .ToDictionary(l => l, l => c[$"SARVAM_TTS_SPEAKER_{l}"]!.Trim()),
+        SarvamTtsSampleRate = int.TryParse(c["SARVAM_TTS_SAMPLE_RATE"], out var rate) ? rate : 22050,
+        SarvamLlmModel = OrDefault(c["SARVAM_LLM_MODEL"], "sarvam-105b-conversations"),
+        DevLogging = string.Equals(c["SAHAYAK_DEV"], "true", StringComparison.OrdinalIgnoreCase),
     };
 
     private static string OrDefault(string? value, string fallback) =>
@@ -56,6 +76,9 @@ public class ProviderFactory(ProviderOptions options, IServiceProvider services)
             ? Engines.Azure : Engines.Tesseract;
 
     /// <summary>The live speech provider, or null in mock mode.</summary>
+    /// <summary>The LLM helper works whenever the Sarvam key is set (independent of the speech override).</summary>
+    public bool LlmAvailable => !string.IsNullOrWhiteSpace(options.SarvamApiKey);
+
     public ISpeechProvider? LiveSpeech =>
         SpeechEngine == Engines.WebSpeech ? null : services.GetRequiredKeyedService<ISpeechProvider>(SpeechEngine);
 

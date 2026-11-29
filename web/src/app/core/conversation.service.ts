@@ -6,7 +6,10 @@ import { CaptionsService } from './captions.service';
 import { EventsService } from './events.service';
 import { KioskStore } from './kiosk.store';
 import { isLater, isStop } from './nlu/nlu';
+import { ApiService } from './api.service';
+import { Capabilities } from './capabilities';
 import { SPEECH_PROVIDER, SpeechError, isHeard } from './speech/speech-provider';
+import { toApiStep } from './steps';
 
 /** Result of one ask(): the interpreted answer, a switch to touch, a stop word, or cancelled. */
 export type AskOutcome<T> =
@@ -30,6 +33,10 @@ const MAX_FAILURES = 2;
 @Injectable({ providedIn: 'root' })
 export class ConversationService {
   private readonly speech = inject(SPEECH_PROVIDER);
+  private readonly api = inject(ApiService);
+  private readonly capabilities = inject(Capabilities);
+  /** ?dev=1: events may carry the recognised text (never on the OTP step). */
+  private readonly devMode = new URLSearchParams(location.search).get('dev') === '1';
   private readonly captions = inject(CaptionsService);
   private readonly store = inject(KioskStore);
   private readonly events = inject(EventsService);
@@ -93,6 +100,11 @@ export class ConversationService {
       digits?: { wanted: number; count: (text: string) => number };
       /** Pick the best of Chrome's guesses (highest score) instead of the first one that fits. */
       score?: (value: T) => number;
+      /**
+       * Live mode only: when keyword matching finds nothing, ask the LLM to pick one of `allowed`
+       * (or "none") and map it to an answer. Never used with `private` (OTP).
+       */
+      llm?: { allowed: string[]; map: (intent: string) => T | null };
     } = {},
   ): Promise<AskOutcome<T>> {
     const turn = ++this.turn;
@@ -133,7 +145,9 @@ export class ConversationService {
       }
       if (heard.some(isLater) && this.onLaterWord()) return { kind: 'later' };
       const confidence = Math.round(r.confidence * 100) / 100;
-      this.events.log('stt_heard', opts.private ? { confidence } : { text: r.text, confidence });
+      // Privacy: only length + confidence are stored; the text itself only in dev mode, never on OTP.
+      const showText = this.devMode && !opts.private;
+      this.events.log('stt_heard', showText ? { text: r.text, length: r.text.length, confidence } : { length: r.text.length, confidence });
 
       let best: { value: T; text: string; score: number } | null = null;
       for (const text of heard) {
@@ -145,7 +159,11 @@ export class ConversationService {
       }
       if (best) return { kind: 'ok', value: best.value, text: best.text };
 
-      this.events.log('stt_misheard', opts.private ? undefined : { text: r.text });
+      const fromLlm = !opts.private && opts.llm ? await this.askLlm(r.text, opts.llm) : null;
+      if (!live()) return { kind: 'aborted' };
+      if (fromLlm !== null) return { kind: 'ok', value: fromLlm, text: r.text };
+
+      this.events.log('stt_misheard', showText ? { text: r.text, length: r.text.length } : { length: r.text.length });
       if (this.store.addFailure() >= MAX_FAILURES) return this.toTapMode('misheard', turn);
       const simple = `${key}.simple`;
       prompt = !rephrased && simple in en ? (simple as PromptKey) : 'common.notUnderstood';
@@ -159,6 +177,18 @@ export class ConversationService {
    */
   newStep(): void {
     if (!this.micProblem() && this.store.state().tapMode) this.store.setTapMode(false);
+  }
+
+  /** Live mode (Sarvam working): the LLM picks one allowed intent. Any failure = no answer (keyword path continues). */
+  private async askLlm<T>(text: string, llm: { allowed: string[]; map: (intent: string) => T | null }): Promise<T | null> {
+    const liveSpeech = 'isLive' in this.speech ? (this.speech as { isLive: () => boolean }).isLive() : false;
+    if (this.capabilities.speech() !== 'sarvam' || !liveSpeech) return null;
+    try {
+      const { intent } = await this.api.nluIntent(toApiStep(this.store.step()), text, llm.allowed);
+      return intent && intent !== 'none' ? llm.map(intent) : null;
+    } catch {
+      return null;
+    }
   }
 
   /** Mic tapped while in tap mode: try voice again. */

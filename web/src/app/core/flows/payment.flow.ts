@@ -45,7 +45,9 @@ export class PaymentFlow {
 
   enterPayment(): void {
     const run = this.run;
-    void this.conversation.ask('payment.ask', paymentFrom).then(out => {
+    void this.conversation.ask('payment.ask', paymentFrom, {
+      llm: { allowed: ['upi', 'cash', 'later'], map: i => (i === 'upi' || i === 'cash' || i === 'later' ? i : null) },   // live mode only
+    }).then(out => {
       if (out.kind === 'ok' && run === this.run) void this.choose(out.value);
     });
   }

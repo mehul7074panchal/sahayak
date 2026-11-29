@@ -25,7 +25,7 @@ export class FallbackSpeechProvider implements SpeechProvider {
     const r = await this.live.listen(lang, opts);
     // Mic problems (not-allowed / no-mic) are not the provider's fault: browser speech would fail too.
     if ('error' in r && (r.error === 'network' || r.error === 'key-not-set' || r.error === 'other')) {
-      this.fallBack(`stt-${r.error}`);
+      this.fallBack(`stt-${this.live.lastError ?? r.error}`);
       return this.web.listen(lang, opts);
     }
     return r;

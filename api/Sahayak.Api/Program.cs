@@ -34,14 +34,19 @@ builder.Services.AddSingleton<OperatorPin>();
 // Strategy + Factory: live engines registered by key, picked at runtime from keys/overrides.
 var providerOptions = ProviderOptions.FromConfig(builder.Configuration);
 builder.Services.AddSingleton(providerOptions);
-// Sarvam: base address + key header in one place. The key is never logged (HttpLogging logs method/path only).
-builder.Services.AddHttpClient(SarvamSpeechProvider.HttpClientName, c =>
+// Sarvam: base address + key header in one place. The key is never logged (HttpLogging logs method/path only;
+// SarvamClient logs status + Sarvam's error code only).
+builder.Services.AddHttpClient(SarvamClient.HttpClientName, c =>
 {
     c.BaseAddress = new Uri(providerOptions.SarvamBaseUrl);
-    c.Timeout = TimeSpan.FromSeconds(30);   // per-attempt 8 s limit is in the provider
+    c.Timeout = TimeSpan.FromSeconds(30);   // per-call limits (STT 10 s, TTS 10 s, LLM 8 s) are in the providers
     if (!string.IsNullOrWhiteSpace(providerOptions.SarvamApiKey))
         c.DefaultRequestHeaders.Add("api-subscription-key", providerOptions.SarvamApiKey);
 });
+builder.Services.AddMemoryCache(o => o.SizeLimit = 300);   // TTS audio of fixed prompts (1 unit per clip)
+builder.Services.AddSingleton<SarvamClient>();
+builder.Services.AddSingleton<SarvamLlm>();
+builder.Services.AddSingleton<SpeechLog>();
 builder.Services.AddKeyedSingleton<ISpeechProvider, SarvamSpeechProvider>(Engines.Sarvam);
 builder.Services.AddKeyedSingleton<IOcrProvider, AzureDocIntelligenceOcr>(Engines.Azure);
 builder.Services.AddSingleton<ProviderFactory>();
@@ -69,5 +74,7 @@ api.MapSessionEndpoints();
 api.MapStatsEndpoints();
 api.MapSpeechEndpoints();
 api.MapOcrEndpoints();
+api.MapNluEndpoints();
+api.MapDiagnosticsEndpoints();
 
 app.Run();

@@ -24,6 +24,15 @@ import { UiSettings } from './ui-settings';
 
 export const KIOSK_ID = 'GJ-SURAT-01';
 
+/** Live-mode LLM fallback for the greeting: the task, or a language choice. */
+const GREET_LANGS: Record<string, Lang> = { language_gujarati: 'gu-IN', language_hindi: 'hi-IN', language_english: 'en-IN', language_marathi: 'mr-IN' };
+const GREET_LLM = {
+  allowed: ['address_change', 'status', ...Object.keys(GREET_LANGS)],
+  map: (intent: string): GreetAnswer | null =>
+    intent === 'address_change' || intent === 'status' ? { lang: null, intent }
+      : GREET_LANGS[intent] ? { lang: GREET_LANGS[intent], intent: null } : null,
+};
+
 /** What the citizen said on the greeting screen. */
 interface GreetAnswer { lang: Lang | null; intent: Intent | null }
 
@@ -421,7 +430,7 @@ export class KioskFacade {
       // Live mode: Sarvam tells us the spoken language, so no language name is needed.
       const answer = { lang: detectLanguageName(text) ?? spoken ?? guessLanguage(text), intent: detectIntent(text) };
       return answer.lang || answer.intent ? answer : null;
-    }, opts);
+    }, { ...opts, llm: GREET_LLM });
 
     if (out.kind !== 'ok' || this.store.step() !== 'greet') return;   // 'stop' is handled by onStopWord
 

@@ -79,7 +79,7 @@ public partial class EventLog(AppDb db)
     public static string? Scrub(string? detail)
     {
         if (detail is null) return null;
-        var masked = LongDigits().Replace(detail, "[masked]");
+        var masked = LongDigits().Replace(Privacy.MaskAadhaar(detail), "[masked]");
         return masked.Length <= MaxDetailLength ? masked : masked[..MaxDetailLength];
     }
 

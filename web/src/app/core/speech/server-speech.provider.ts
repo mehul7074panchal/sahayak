@@ -1,15 +1,36 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
 import { ApiService } from '../api.service';
+import { KioskStore } from '../kiosk.store';
+import { toApiStep } from '../steps';
 import type { Lang } from '../api.types';
 import { DEFAULT_LISTEN_TIMEOUT_MS, ListenOptions, SpeechProvider, SpeechState, SttResult } from './speech-provider';
 
 const SUPPORTED: readonly Lang[] = ['gu-IN', 'hi-IN', 'en-IN', 'mr-IN'];
 const END_SILENCE_MS = 1000;         // stop ~1 s after the citizen stops talking
 const END_SILENCE_DIGITS_MS = 2000;  // numbers come with pauses
-const MAX_UTTERANCE_MS = 8000;
-const MAX_DIGITS_MS = 12000;
+const MAX_UTTERANCE_MS = 6000;     // Sarvam REST accepts up to 30 s; a kiosk answer is short
+const MAX_DIGITS_MS = 10000;        // six digits with pauses
 const TTS_CACHE_SIZE = 80;           // fixed prompts × languages fit easily
+
+/** The server's typed error code (ProblemDetails "code"), else a code from the HTTP status. */
+function errorCode(e: unknown): string {
+  if (!(e instanceof HttpErrorResponse)) return 'network';
+  const code = (e.error as { code?: string } | null)?.code;
+  if (code) return code;
+  return e.status === 0 ? 'network' : e.status === 402 || e.status === 429 ? 'quota' : 'provider_unavailable';
+}
+
+/** TTS asks for audio (a Blob), so its error body arrives as a Blob too: read the code from it. */
+async function blobErrorCode(e: unknown): Promise<string> {
+  if (e instanceof HttpErrorResponse && e.error instanceof Blob) {
+    try {
+      const code = (JSON.parse(await e.error.text()) as { code?: string }).code;
+      if (code) return code;
+    } catch { /* not JSON */ }
+  }
+  return errorCode(e);
+}
 
 /** A live call failed (network, 5xx, quota, bad key): the fallback wrapper switches to browser speech. */
 export class LiveSpeechError extends Error {
@@ -25,6 +46,9 @@ export class LiveSpeechError extends Error {
 @Injectable({ providedIn: 'root' })
 export class ServerSpeechProvider implements SpeechProvider {
   private readonly api = inject(ApiService);
+  private readonly store = inject(KioskStore);
+  /** Typed code of the last live failure (auth | quota | network | provider_unavailable | …), for the fallback event. */
+  lastError: string | null = null;
   private readonly _state = signal<SpeechState>('idle');
   readonly state = this._state.asReadonly();
 
@@ -48,7 +72,9 @@ export class ServerSpeechProvider implements SpeechProvider {
     if (recorded === 'silence') return { silence: true };
 
     try {
-      const r = await this.api.stt(recorded, lang);
+      const step = this.store.step();
+      // Detect the language only at the greeting (where it is chosen); elsewhere the kiosk language is more accurate.
+      const r = await this.api.stt(recorded, lang, { detect: step === 'greet', step: toApiStep(step) });
       if (!r.text.trim()) return { silence: true };
       const language = SUPPORTED.includes(r.language) ? r.language : undefined;
       return { text: r.text.trim(), confidence: r.confidence, alternatives: [], language };
@@ -56,7 +82,8 @@ export class ServerSpeechProvider implements SpeechProvider {
       if (e instanceof HttpErrorResponse && e.status === 503 && (e.error as { error?: string })?.error === 'key not set') {
         return { error: 'key-not-set' };
       }
-      return { error: 'network' };   // 5xx / 429 / 502 / offline: the wrapper falls back to browser speech
+      this.lastError = errorCode(e);
+      return { error: 'network' };   // any live failure: the wrapper falls back to browser speech
     }
   }
 
@@ -164,7 +191,7 @@ export class ServerSpeechProvider implements SpeechProvider {
     try {
       blob = await this.api.tts(text, lang);
     } catch (e) {
-      throw new LiveSpeechError(e instanceof HttpErrorResponse ? `tts-${e.status}` : 'tts-network');
+      throw new LiveSpeechError(`tts-${await blobErrorCode(e)}`);
     }
     this.ttsCache.set(key, blob);
     if (this.ttsCache.size > TTS_CACHE_SIZE) this.ttsCache.delete(this.ttsCache.keys().next().value!);

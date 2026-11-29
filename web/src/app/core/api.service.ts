@@ -47,11 +47,18 @@ export class ApiService {
   saveStep(id: string, step: ApiStep) { return firstValueFrom(this.http.patch<SessionView>(`${this.base}/sessions/${id}/step`, { step })); }
 
   // ---- Live-only (503 in mock mode) ----
-  stt(audio: Blob, languageHint?: Lang) {
+  /** `detect`: let Sarvam detect the language (greeting); `step` is only used for server logs. */
+  stt(audio: Blob, languageHint?: Lang, opts: { detect?: boolean; step?: string } = {}) {
     const form = new FormData();
-    form.append('audio', audio, 'audio.webm');
+    form.append('audio', audio, audio.type.includes('ogg') ? 'audio.ogg' : 'audio.webm');
     if (languageHint) form.append('languageHint', languageHint);
+    form.append('detect', String(opts.detect ?? true));
+    if (opts.step) form.append('step', opts.step);
     return this.post<SttView>('/speech/stt', form);
+  }
+  /** LLM intent fallback (live mode): one of `allowed`, or "none". */
+  nluIntent(step: string, text: string, allowed: string[]) {
+    return this.post<{ intent: string }>('/nlu/intent', { step, text, allowed });
   }
   tts(text: string, language: Lang) {
     return firstValueFrom(this.http.post(`${this.base}/speech/tts`, { text, language }, { responseType: 'blob' }));

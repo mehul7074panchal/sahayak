@@ -14,6 +14,7 @@ public record ClientEventRequest(Step? Step, string? EventType, JsonElement? Det
 public record SaveStepRequest(Step? Step);
 public record KioskUpdateRequest(string? State, string? DefaultLanguage);
 public record TtsRequest(string? Text, string? Language);
+public record NluIntentRequest(string? Step, string? Text, string[]? Allowed);
 
 // ---- Responses ----
 public record HealthView(string Status);
@@ -45,6 +46,7 @@ public record SlipView(string RequestNo, SessionStatus Status, string StatusText
 public record SttView(string Text, string Language, double Confidence);
 public record OcrView(string Text);
 public record ErrorView(string Error);
+public record NluIntentView(string Intent);
 
 public record StatsView(
     int TotalSessions,

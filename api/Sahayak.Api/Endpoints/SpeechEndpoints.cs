@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Sahayak.Api.Contracts;
 using Sahayak.Api.Providers;
 using Sahayak.Api.Services;
@@ -7,58 +8,89 @@ namespace Sahayak.Api.Endpoints;
 /// <summary>Live-only endpoints. In mock mode the browser does speech itself and these return 503.</summary>
 public static class SpeechEndpoints
 {
+    private const long MaxAudioBytes = 2 * 1024 * 1024;   // a 6–10 s WebM/Opus turn is ~50–200 KB
+    private static readonly string[] Steps = ["greeting", "identity", "otp", "document", "confirm", "payment", "slip", "done", "idle"];
+
     public static void MapSpeechEndpoints(this RouteGroupBuilder api)
     {
         var speech = api.MapGroup("/speech");
-        // POST /speech/stt
-        speech.MapPost("/stt", async (HttpRequest request, ProviderFactory providers, CancellationToken ct) =>
+
+        // POST /speech/stt — multipart: audio, languageHint?, detect ("true" = auto-detect), step (for logs only)
+        speech.MapPost("/stt", async (HttpRequest request, ProviderFactory providers, SpeechLog log, CancellationToken ct) =>
         {
             if (providers.LiveSpeech is not { } provider) return LiveOnly.KeyNotSet();
             if (!request.HasFormContentType) return Results.Problem(statusCode: 400, title: "Send multipart/form-data with an 'audio' file");
 
             var form = await request.ReadFormAsync(ct);
             if (form.Files["audio"] is not { Length: > 0 } audio) return Results.Problem(statusCode: 400, title: "Missing 'audio' file");
+            if (audio.Length > MaxAudioBytes) return Results.Problem(statusCode: 413, title: "Audio too long (max ~10 s)");
             var hint = form["languageHint"].ToString();
             if (hint.Length > 0 && !Languages.IsSupported(hint)) return Results.Problem(statusCode: 422, title: "Unsupported languageHint");
+            var detect = !string.Equals(form["detect"].ToString(), "false", StringComparison.OrdinalIgnoreCase);
+            var step = Steps.Contains(form["step"].ToString()) ? form["step"].ToString() : null;
 
-            return await LiveOnly.Run(async () =>
+            var timer = Stopwatch.StartNew();
+            return await LiveOnly.Run(log, "stt", step, timer, async () =>
             {
                 await using var stream = audio.OpenReadStream();
-                var r = await provider.TranscribeAsync(stream, hint.Length > 0 ? hint : null, ct, audio.ContentType);
+                var r = await provider.TranscribeAsync(stream, hint.Length > 0 ? hint : null, ct, audio.ContentType, detect);
+                log.Turn("stt", step, r.Text.Length, timer.ElapsedMilliseconds, r.Language, r.Confidence, rawText: r.Text);
                 return Results.Ok(new SttView(r.Text, r.Language, r.Confidence));
             });
         });
-        // POST /speech/tts
-        speech.MapPost("/tts", async (TtsRequest req, ProviderFactory providers, CancellationToken ct) =>
+
+        // POST /speech/tts — {text, language}; voice per language (SARVAM_TTS_SPEAKER_<LANG>), cached
+        speech.MapPost("/tts", async (TtsRequest req, ProviderFactory providers, SpeechLog log, CancellationToken ct) =>
         {
             if (providers.LiveSpeech is not { } provider) return LiveOnly.KeyNotSet();
             if (string.IsNullOrWhiteSpace(req.Text) || req.Text.Length > 1000) return Results.Problem(statusCode: 422, title: "Text is required (max 1000 characters)");
             if (!Languages.IsSupported(req.Language)) return Results.Problem(statusCode: 422, title: "Unsupported language");
-            
-            return await LiveOnly.Run(async () =>
-                Results.File(await provider.SynthesizeAsync(req.Text, req.Language!, ct), "audio/wav"));
+
+            var timer = Stopwatch.StartNew();
+            return await LiveOnly.Run(log, "tts", null, timer, async () =>
+            {
+                var audio = await provider.SynthesizeAsync(req.Text, req.Language!, ct);
+                log.Turn("tts", null, req.Text.Length, timer.ElapsedMilliseconds, req.Language);
+                return Results.File(audio, "audio/wav");
+            });
         });
     }
 }
 
-/// <summary>Shared 503 responses for live-only endpoints (H2).</summary>
+/// <summary>Shared responses for live-only endpoints (H2).</summary>
 public static class LiveOnly
 {
     public static IResult KeyNotSet() => Results.Json(new ErrorView("key not set"), statusCode: 503);
 
+    /// <summary>Live OCR (Azure, finale work): not implemented yet → 503.</summary>
     public static async Task<IResult> Run(Func<Task<IResult>> call)
     {
         try { return await call(); }
         catch (NotImplementedException) { return Results.Json(new ErrorView("live provider not implemented yet"), statusCode: 503); }
-        catch (SpeechProviderException e) { return Problem(e); }
+        catch (LiveProviderException e) { return Problem(e); }
     }
 
-    /// <summary>Upstream failure → ProblemDetails the web app can act on (it falls back to browser speech).</summary>
-    private static IResult Problem(SpeechProviderException e) => e switch
+    public static async Task<IResult> Run(SpeechLog log, string kind, string? step, Stopwatch timer, Func<Task<IResult>> call)
     {
-        { Status: 401 or 403 } => Results.Problem(statusCode: 502, title: "Speech provider rejected the API key", detail: e.Code),
-        { Status: 429 } => Results.Problem(statusCode: 429, title: "Speech provider quota or rate limit reached", detail: e.Code),
-        { Status: 400 or 422 } => Results.Problem(statusCode: 502, title: "Speech provider refused the request", detail: e.Message),
-        _ => Results.Problem(statusCode: 503, title: "Speech provider unavailable", detail: e.Code),
-    };
+        try { return await call(); }
+        catch (LiveProviderException e)
+        {
+            log.Turn(kind, step, 0, timer.ElapsedMilliseconds, error: e.Code);
+            return Problem(e);
+        }
+    }
+
+    /// <summary>Typed failure → ProblemDetails with "code" (auth | quota | network | provider_unavailable | bad_request).</summary>
+    public static IResult Problem(LiveProviderException e)
+    {
+        var (status, title) = e.Code switch
+        {
+            LiveErrors.Auth => (502, "Speech provider rejected the API key"),
+            LiveErrors.Quota => (402, "Speech provider credits or rate limit used up"),
+            LiveErrors.Network => (503, "Speech provider unreachable"),
+            LiveErrors.BadRequest => (502, "Speech provider refused the request"),
+            _ => (503, "Speech provider unavailable"),
+        };
+        return Results.Problem(statusCode: status, title: title, extensions: new Dictionary<string, object?> { ["code"] = e.Code });
+    }
 }

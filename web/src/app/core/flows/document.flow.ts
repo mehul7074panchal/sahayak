@@ -25,6 +25,11 @@ export type DocPhase = 'choose' | 'camera' | 'reading';
 export type ConfirmPhase = 'speaking' | 'countdown' | 'correcting' | 'mismatch' | 'saving';
 export type DocHint = null | 'retry' | 'help' | 'noCamera';
 
+/** LLM fallback intents (live mode) for the document choice. */
+const DOC_INTENTS: Record<string, DocType> = {
+  electricity_bill: 'electricityBill', voter_id: 'voterId', ration_card: 'rationCard', rent_agreement: 'rentAgreement',
+};
+
 export const DOC_LABEL: Record<DocType, PromptKey> = {
   electricityBill: 'doc.bill', voterId: 'doc.voter', rationCard: 'doc.ration', rentAgreement: 'doc.rent',
 };
@@ -77,7 +82,9 @@ export class DocumentFlow {
     const picked = this.store.state().picked;
     if (picked) { void this.openCamera(run); return; }   // resumed after Stop
     this.docPhase.set('choose');
-    void this.conversation.ask('doc.place', docTypeFrom).then(out => {
+    void this.conversation.ask('doc.place', docTypeFrom, {
+      llm: { allowed: Object.keys(DOC_INTENTS), map: i => DOC_INTENTS[i] ?? null },   // live mode only
+    }).then(out => {
       if (out.kind === 'ok' && run === this.run && !this.store.state().picked) this.choose(out.value);
     });
   }
