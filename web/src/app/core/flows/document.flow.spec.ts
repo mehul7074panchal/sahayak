@@ -85,8 +85,25 @@ describe('Document + confirm steps', () => {
     async function toConfirm(...replies: SttResult[]) {
       speech.script = replies;
       facade.useSampleBill();
+      await settle(40);
+      await vi.advanceTimersByTimeAsync(3100);   // 3 s pause after the address is read
       await settle(80);
     }
+
+    it('waits 3 s after reading the address before listening or moving on', async () => {
+      speech.script = [{ silence: true }];
+      facade.useSampleBill();
+      await settle(40);
+      expect(facade.step()).toBe('confirm');
+      expect(facade.confirmPhase()).toBe('speaking');
+      await vi.advanceTimersByTimeAsync(2500);
+      await settle();
+      expect(facade.step()).toBe('confirm');            // still showing the address
+      expect(api['address']).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(700);
+      await settle(80);
+      expect(facade.step()).toBe('payment');            // then the (silent) answer continues
+    });
 
     it('runs OCR + parser on the sample and shows the address on confirm', async () => {
       await toConfirm();
@@ -106,7 +123,7 @@ describe('Document + confirm steps', () => {
     it('the 5 s timer continues even without voice (tap mode)', async () => {
       facade.devSet({ tapMode: true });
       await toConfirm();
-      vi.advanceTimersByTime(5100);
+      await vi.advanceTimersByTimeAsync(5100);
       await settle();
       expect(facade.step()).toBe('payment');
     });
@@ -152,7 +169,9 @@ describe('Document + confirm steps', () => {
 
   it('never sends image data: only text goes to the API', async () => {
     speech.script = [{ silence: true }];
-    facade.useSampleBill(); await settle(80);
+    facade.useSampleBill(); await settle(40);
+    await vi.advanceTimersByTimeAsync(3100);
+    await settle(80);
     const sent = JSON.stringify([...api['address'].mock.calls, ...api['event'].mock.calls]);
     expect(sent).not.toMatch(/data:image|base64|Blob/);
   });

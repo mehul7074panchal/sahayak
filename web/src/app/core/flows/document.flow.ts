@@ -15,7 +15,8 @@ export const SAMPLE_BILL_URL = '/samples/demo-electricity-bill.png';
 const MAX_READ_TRIES = 3;
 const STEADY_MS = 1500;          // frame steady this long → take the photo by itself
 const FIRST_CAPTURE_AFTER_MS = 2500;
-const AUTO_CONTINUE_MS = 5000;   // confirm: after Sahayak finishes speaking
+const AFTER_READING_MS = 3000;   // confirm: quiet pause after the address is read aloud
+const AUTO_CONTINUE_MS = 5000;   // then the 5 s bar (listening meanwhile)
 const MAX_CORRECTIONS = 2;
 
 /** Doc step: choosing → camera (live preview) → reading (OCR running). */
@@ -214,6 +215,10 @@ export class DocumentFlow {
     const doc = this.docName();
     await this.conversation.say('confirm.readAddress', { address: s.ocrAddress ?? '', doc });
     if (run !== this.run) return;
+    // Let the citizen take in the address before anything moves (and keep the mic from catching
+    // the end of Sahayak's own voice). The buttons still work during the pause.
+    await new Promise(r => this.timers.push(setTimeout(r, AFTER_READING_MS)));
+    if (run !== this.run || this.confirmPhase() !== 'speaking') return;
     this.startCountdown(run);
   }
 
@@ -236,7 +241,7 @@ export class DocumentFlow {
     this.store.goTo('payment');
   }
 
-  /** 5 s bar starts only after Sahayak has finished speaking; we listen during it. */
+  /** 5 s bar starts 3 s after Sahayak has finished reading the address; we listen during it. */
   private startCountdown(run: number): void {
     this.confirmPhase.set('countdown');
     this.timers.push(setTimeout(() => {
