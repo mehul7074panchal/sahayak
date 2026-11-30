@@ -1,0 +1,48 @@
+# What a judge does on a fresh machine: clone, `docker compose up --build`, open http://localhost:8080.
+# No .env and no secrets: the app must start in mock mode (browser speech + Tesseract).
+name: judge-test
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  fresh-machine:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: docker compose up --build
+        run: docker compose up --build -d
+
+      - name: Wait for /api/health (up to 5 min)
+        run: |
+          for i in $(seq 1 60); do
+            if curl -fsS http://localhost:8080/api/health | grep -q '"ok"'; then
+              echo "healthy after ~$((i * 5)) s"; exit 0
+            fi
+            sleep 5
+          done
+          echo "::error::/api/health did not return ok within 5 minutes"; exit 1
+
+      - name: UI serves the Angular index.html
+        run: |
+          html=$(curl -fsS http://localhost:8080/)
+          echo "$html" | grep -q '<app-root' || { echo "::error::no <app-root> in /"; echo "$html" | head -40; exit 1; }
+          echo "$html" | grep -o '<title>[^<]*</title>'
+
+      - name: Mock mode with no keys (speech = webspeech)
+        run: |
+          caps=$(curl -fsS http://localhost:8080/api/capabilities)
+          echo "$caps"
+          echo "$caps" | jq -e '.speech == "webspeech"' > /dev/null || { echo "::error::expected speech=webspeech"; exit 1; }
+
+      - name: docker compose logs (on failure)
+        if: failure()
+        run: docker compose logs --no-color
+
+      - name: docker compose down
+        if: always()
+        run: docker compose down -v
