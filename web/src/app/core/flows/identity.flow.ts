@@ -14,7 +14,8 @@ export const SAMPLE_AADHAAR_URL = '/samples/demo-aadhaar.png';
 const RETRY_AFTER_MS = 10_000;     // no QR for 10 s → "hold the card straight, in good light"
 const MAX_RETRY_HINTS = 3;
 const FINGER_AUTO_MS = 3000;       // mock fingerprint confirms itself
-const SHOW_RESULT_MS = 1500;
+const SHOW_RESULT_MS = 3000;       // identity card stays this long after "identity found" is spoken
+const SHOW_CARD_ADDRESS_MS = 4500; // longer when a real card also shows its address
 const MAX_VOICE_OTP_TRIES = 3;
 const OTP_LISTEN_MS = 15_000;
 export const OTP_SHOW_MS = 2000;      // the 6 digits stay on screen ("checking…") at least this long
@@ -200,7 +201,7 @@ export class IdentityFlow {
 
   private async finishAadhaar(run: number): Promise<void> {
     await this.conversation.say('aadhaar.found');
-    await sleep(SHOW_RESULT_MS);
+    await sleep(this.store.state().cardAddress ? SHOW_CARD_ADDRESS_MS : SHOW_RESULT_MS);
     if (run === this.run && !this.store.stopped()) this.store.goTo('identity');
   }
 
