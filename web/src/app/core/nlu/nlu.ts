@@ -1,6 +1,6 @@
 import type { DocType, Lang, PaymentMethod } from '../api.types';
 import { gujaratiToDevanagari } from '../speech/transliterate';
-import { ADDRESS_CHANGE, CHANGE, CONTINUE, DOC_TYPES, LANGUAGE_MARKERS, LANGUAGE_NAMES, NO, PAYMENT, STATUS, STOP, YES } from './synonyms';
+import { ADDRESS_CHANGE, CHANGE, CONTINUE, DOC_TYPES, GREETING, LANGUAGE_MARKERS, LANGUAGE_NAMES, NO, PAYMENT, STATUS, STOP, YES } from './synonyms';
 
 export type Intent = 'address_change' | 'status';
 
@@ -55,6 +55,11 @@ export function detectIntent(text: string): Intent | null {
   if (containsAny(text, STATUS)) return 'status';
   if (containsAny(text, ADDRESS_CHANGE)) return 'address_change';
   return null;
+}
+
+/** Namaste / hello / kem cho / how are you…, in any language. */
+export function isGreeting(text: string): boolean {
+  return containsAny(text, GREETING);
 }
 
 /** A language name in any script ("हिंदी", "hindi", "હિન્દી" → hi-IN). */

@@ -1,4 +1,4 @@
-import { confirmReply, detectIntent, detectLanguageName, docTypeFrom, guessLanguage, isNo, isStop, isYes, normalize, paymentFrom } from './nlu';
+import { confirmReply, detectIntent, detectLanguageName, docTypeFrom, guessLanguage, isNo, isStop, isYes, normalize, paymentFrom, isGreeting } from './nlu';
 
 describe('nlu', () => {
   it('normalizes digits, punctuation, nukta and case', () => {
@@ -88,4 +88,11 @@ describe('nlu', () => {
     expect(isNo('नहीं')).toBe(true);
     expect(isYes('nahi')).toBe(false);
   });
+});
+
+describe('isGreeting', () => {
+  it.each(['namaste', 'नमस्ते जी', 'Hello Sahayak', 'hi', 'નમસ્તે', 'કેમ છો', 'जय श्री कृष्ण', 'राम राम', 'नमस्कार', 'good morning', 'kaise ho aap'])(
+    '"%s" is a greeting', t => expect(isGreeting(t)).toBe(true));
+  it.each(['mujhe address badalna hai', 'पता बदलना है', 'status dekhna hai', 'हिंदी', 'yahi'])(
+    '"%s" is not a greeting', t => expect(isGreeting(t)).toBe(false));
 });

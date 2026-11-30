@@ -16,7 +16,7 @@ import { ResumeFlow } from './flows/resume.flow';
 import { KioskConfig } from './kiosk-config';
 import { IdentityFlow } from './flows/identity.flow';
 import { AvatarState, KioskState, KioskStore, VoiceState } from './kiosk.store';
-import { Intent, detectIntent, detectLanguageName, guessLanguage } from './nlu/nlu';
+import { Intent, detectIntent, detectLanguageName, guessLanguage, isGreeting } from './nlu/nlu';
 import { DevSpeechProvider } from './speech/dev-speech.provider';
 import { FallbackSpeechProvider } from './speech/fallback-speech.provider';
 import { FallbackOcrProvider } from './ocr/fallback-ocr.provider';
@@ -31,14 +31,15 @@ export const KIOSK_ID = 'GJ-SURAT-01';
 /** Live-mode LLM fallback for the greeting: the task, or a language choice. */
 const GREET_LANGS: Record<string, Lang> = { language_gujarati: 'gu-IN', language_hindi: 'hi-IN', language_english: 'en-IN', language_marathi: 'mr-IN' };
 const GREET_LLM = {
-  allowed: ['address_change', 'status', ...Object.keys(GREET_LANGS)],
+  allowed: ['address_change', 'status', 'greeting', ...Object.keys(GREET_LANGS)],
   map: (intent: string): GreetAnswer | null =>
     intent === 'address_change' || intent === 'status' ? { lang: null, intent }
+      : intent === 'greeting' ? { lang: null, intent: null, hello: true }
       : GREET_LANGS[intent] ? { lang: GREET_LANGS[intent], intent: null } : null,
 };
 
 /** What the citizen said on the greeting screen. */
-interface GreetAnswer { lang: Lang | null; intent: Intent | null }
+interface GreetAnswer { lang: Lang | null; intent: Intent | null; hello?: boolean }
 
 /**
  * The only thing components inject (facade pattern).
@@ -484,16 +485,16 @@ export class KioskFacade {
     if (key === 'greet.hello') this.greeted = true;
     const out = await this.conversation.ask<GreetAnswer>(key, (text, spoken) => {
       // Live mode: Sarvam tells us the spoken language, so no language name is needed.
-      const answer = { lang: detectLanguageName(text) ?? spoken ?? guessLanguage(text), intent: detectIntent(text) };
-      return answer.lang || answer.intent ? answer : null;
+      const answer = { lang: detectLanguageName(text) ?? spoken ?? guessLanguage(text), intent: detectIntent(text), hello: isGreeting(text) };
+      return answer.lang || answer.intent || answer.hello ? answer : null;
     }, { ...opts, llm: GREET_LLM });
 
     if (out.kind !== 'ok' || this.store.step() !== 'greet') return;   // 'stop' is handled by onStopWord
 
-    const { lang, intent } = out.value;
+    const { lang, intent, hello } = out.value;
     if (lang && lang !== this.store.lang()) this.switchLanguage(lang);
     if (intent) await this.acceptIntent(intent);
-    else await this.runGreet('greet.short');
+    else await this.runGreet(hello ? 'greet.helloBack' : 'greet.short');   // "namaste" → greet back, then ask again
   }
 
   private async acceptIntent(intent: Intent): Promise<void> {

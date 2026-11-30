@@ -54,6 +54,16 @@ export const PAYMENT: Record<PaymentMethod, string[]> = {
 };
 
 /** "Go on" in the confirm step (EN / Hinglish / HI / GU / MR). */
+/** Greetings and "how are you" in any language: answered politely, then Sahayak asks for the task again. */
+export const GREETING = [
+  'namaste', 'namaskar', 'namaskaram', 'pranam', 'hello', 'helo', 'hi', 'hey', 'hii', 'good morning', 'good afternoon',
+  'good evening', 'ram ram', 'jai shri krishna', 'jai shree krishna', 'jai jinendra', 'kem cho', 'kaise ho', 'kaisi ho',
+  'kaise hain', 'sat sri akal', 'sat shri akal', 'salaam', 'salam', 'adab', 'kasa aahat', 'how are you',
+  'नमस्ते', 'नमस्कार', 'प्रणाम', 'हेलो', 'हैलो', 'हाय', 'राम राम', 'जय श्री कृष्ण', 'कैसे हो', 'कैसी हो', 'कैसे हैं',
+  'सत श्री अकाल', 'सलाम', 'आदाब', 'कसे आहात', 'નમસ્તે', 'નમસ્કાર', 'પ્રણામ', 'હેલો', 'હાય',
+  'રામ રામ', 'જય શ્રી કૃષ્ણ', 'કેમ છો', 'જય જિનેન્દ્ર',
+];
+
 export const CONTINUE = ['aage', 'age', 'aage chalo', 'chalo', 'continue', 'next', 'proceed', 'आगे', 'चलो', 'આગળ', 'ચાલો', 'पुढे'];
 /** "I want to change it" (without saying the new address yet). */
 export const CHANGE = ['badalna', 'badalni', 'change', 'galat', 'बदलना', 'बदलनी', 'गलत', 'बदलो', 'બદલવું', 'બદલો', 'ખોટું', 'बदलायचा'];

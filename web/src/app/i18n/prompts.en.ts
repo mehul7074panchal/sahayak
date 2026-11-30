@@ -10,6 +10,7 @@ export const en = {
   'greet.hello.simple': 'Which task? For example: change the address on Aadhaar.',
   'greet.ok': 'Okay, let’s change the Aadhaar address.',
   'greet.short': 'What do you need?',
+  'greet.helloBack': 'Namaste! I help you change the address on your Aadhaar. What do you need?',
   'greet.task': 'Task: change the address on Aadhaar',
   'greet.languageIs': 'Language: {lang}',
   'greet.tapTask': 'Change address on Aadhaar',

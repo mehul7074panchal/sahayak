@@ -139,8 +139,16 @@ describe('KioskFacade (greet flow)', () => {
     expect(events()).toEqual(expect.arrayContaining(['silence_timeout', 'tap_fallback']));
   });
 
-  it('unclear speech is rephrased with the .simple prompt', async () => {
+  it('a greeting is answered warmly, then the task is asked again', async () => {
     speech.script = [heard('namaste kaise ho')];
+    await facade.start();
+    await settle();
+    expect(speech.spoken).toContain(facade.t('greet.helloBack'));
+    expect(events()).not.toContain('stt_misheard');
+  });
+
+  it('unclear speech is rephrased with the .simple prompt', async () => {
+    speech.script = [heard('hmm umm brr')];
     await facade.start();
     await settle();
     expect(speech.spoken).toContain(facade.t('greet.hello.simple'));
