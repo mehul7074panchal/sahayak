@@ -96,7 +96,7 @@ describe('Identity steps (aadhaar + OTP)', () => {
     expect(api['identity']).toHaveBeenCalledWith('s1', DEMO_QR);
     expect(facade.state().session?.aadhaarMasked).toBe('XXXX XXXX 1234');
     expect(camera.stop).toHaveBeenCalled();
-    vi.advanceTimersByTime(1600);
+    vi.advanceTimersByTime(3100);   // identity card shown 3 s
     await settle();
     expect(facade.step()).toBe('identity');
     expect(events().map(e => e.eventType)).toEqual(expect.arrayContaining(['sample_used', 'qr_scanned']));
@@ -153,7 +153,7 @@ describe('Identity steps (aadhaar + OTP)', () => {
     beforeEach(async () => {
       facade.useSampleAadhaar();
       await settle();
-      vi.advanceTimersByTime(1600);
+      vi.advanceTimersByTime(3100);   // identity card shown 3 s
       await settle();
     });
 
