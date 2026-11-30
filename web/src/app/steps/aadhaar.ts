@@ -37,8 +37,13 @@ import { Icon } from '../shared/icon';
           <app-icon name="person" [size]="50" [stroke]="1.8" color="var(--navy)" />
         </div>
         <div class="flex flex-col gap-[6px]">
-          <div class="text-[24px] font-bold">{{ facade.state().session?.name }} ({{ facade.t('aadhaar.sampleTag') }})</div>
+          <div class="text-[24px] font-bold">{{ facade.state().session?.name }}@if (!facade.state().realCard) { ({{ facade.t('aadhaar.sampleTag') }})}</div>
           <div class="text-[21px] tracking-[2px]" data-testid="aadhaar-masked">{{ facade.state().session?.aadhaarMasked }}</div>
+          @if (facade.state().cardAddress) {
+            <div class="text-[15px] text-ink-muted" data-testid="card-address">
+              {{ facade.t('aadhaar.cardAddress') }}: <span class="font-bold text-navy">{{ facade.state().cardAddress }}</span>
+            </div>
+          }
           <div class="text-[17px] font-bold text-ok-text">{{ facade.t('aadhaar.identityFound') }}</div>
         </div>
       </div>

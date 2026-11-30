@@ -84,6 +84,7 @@ export const en = {
   'aadhaar.cameraStarting': 'Starting the camera…',
   'aadhaar.identityFound': 'Identity found',
   'aadhaar.sampleTag': 'sample',
+  'aadhaar.cardAddress': 'Address on Aadhaar now',
   'identity.fingerHere': 'Place finger here',
   'identity.fingerDone': 'Finger found ✓',
   'identity.otpSent': 'OTP sent to: {mobile}',

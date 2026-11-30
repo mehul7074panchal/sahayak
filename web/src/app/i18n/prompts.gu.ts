@@ -80,6 +80,7 @@ export const gu = {
   'aadhaar.cameraStarting': 'કેમેરા ચાલુ થાય છે…',
   'aadhaar.identityFound': 'ઓળખ મળી ગઈ',
   'aadhaar.sampleTag': 'નમૂનો',
+  'aadhaar.cardAddress': 'આધાર પર હાલનું સરનામું',
   'identity.fingerHere': 'અહીં આંગળી મૂકો',
   'identity.fingerDone': 'આંગળી મળી ગઈ ✓',
   'identity.otpSent': 'OTP મોકલ્યો: {mobile}',

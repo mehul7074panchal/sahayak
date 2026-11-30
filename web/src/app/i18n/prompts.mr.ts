@@ -83,6 +83,7 @@ export const mr = {
   'aadhaar.cameraStarting': 'कॅमेरा सुरू होत आहे…',
   'aadhaar.identityFound': 'ओळख पटली',
   'aadhaar.sampleTag': 'नमुना',
+  'aadhaar.cardAddress': 'आधारवरील सध्याचा पत्ता',
   'identity.fingerHere': 'इथे बोट ठेवा',
   'identity.fingerDone': 'बोट मिळाले ✓',
   'identity.otpSent': 'OTP पाठवला: {mobile}',

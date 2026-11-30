@@ -16,6 +16,10 @@ export interface KioskState {
   session?: SessionView;
   heard: boolean;
   scanned: boolean;
+  /** Live mode: the citizen's own Aadhaar QR was read (not the demo card). */
+  realCard: boolean;
+  /** Address printed on that card (the current address). Display only: never sent to the API or stored. */
+  cardAddress?: string;
   finger: boolean;
   otp: string;
   picked?: DocType;
@@ -36,7 +40,7 @@ export interface KioskState {
 function fresh(lang: Lang = DEFAULT_LANG): KioskState {
   return {
     step: 'idle', lang,
-    heard: false, scanned: false, finger: false, otp: '',
+    heard: false, scanned: false, realCard: false, finger: false, otp: '',
     changed: false, unverified: false,
     cashIn: 0, upiPaid: false, pending: false, resumed: false,
     stopped: false, tapMode: false, failures: 0,
@@ -90,10 +94,10 @@ export class KioskStore {
   start() { this.go('greet'); }
   hear(_text: string) { this.patch({ heard: true }); }
   setLanguage(lang: Lang) { this.patch({ lang }); }
-  /** Masked identity from the API (never the full number). */
-  identityFound(who: IdentityView) {
+  /** Masked identity from the API (never the full number); `cardAddress` when a real card was read in live mode. */
+  identityFound(who: IdentityView, cardAddress?: string) {
     const s = this._state().session;
-    this.patch({ scanned: true, session: s ? { ...s, ...who } : s });
+    this.patch({ scanned: true, session: s ? { ...s, ...who } : s, realCard: cardAddress !== undefined, cardAddress });
   }
   fingerPlaced() { this.patch({ finger: true }); }
   /** Add spoken/typed digits to the OTP boxes (max 6). */

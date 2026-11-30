@@ -33,7 +33,7 @@ No keys and no `.env` are needed: it runs in **mock mode**, with speech and OCR 
 ## Try it
 
 1. **Speak or touch "Speak".** Sahayak greets you in Gujarati. Say *"mujhe address badalna hai"* and it switches to Hindi; Marathi and English work the same way.
-2. **Identity:** show the Aadhaar QR or press **"Use sample Aadhaar"** → only `XXXX XXXX 1234` is shown. OTP: say it or type it (any 6 digits).
+2. **Identity:** show the Aadhaar QR or press **"Use sample Aadhaar"** → only `XXXX XXXX 1234` is shown. In live mode your own Aadhaar QR is read too (name, last 4 digits and the address on the card). OTP: say it or type it (any 6 digits).
 3. **Document:** pick *electricity bill*, show it to the camera or press **"Use sample bill"** → the address is read (OCR).
 4. **Confirm:** Sahayak reads the address aloud. Say *"ठीक है"*, or say the address you want: a different one is marked *unverified* for a manual check.
 5. **Fee ₹50:** UPI (mock QR), cash (tap the notes), or *"बाद में"* (pay later).
@@ -92,7 +92,8 @@ flowchart LR
 
 - Only a **masked Aadhaar** (`XXXX XXXX 1234`) and masked mobile are stored or shown. The full number is never stored, logged, spoken or displayed.
 - **No document images and no OTPs are stored.** Uploads are kept in memory only, never written to disk; only the address text is saved.
-- **Demo data only:** the sample Aadhaar and bill are fictional; real Aadhaar QR codes are refused.
+- **Demo data only:** the sample Aadhaar and bill are fictional. In dev mode real Aadhaar QR codes are refused.
+- **Real Aadhaar QR (live mode only)** is read **in the browser**: only the name, the last 4 digits of the Aadhaar number and of the mobile reach the API; the full number never leaves the browser (the Secure QR does not even contain it). The address on the card is shown on screen only, never stored. The QR signature is not verified with UIDAI in this prototype.
 - **Live mode** sends the document photo to Azure and recorded speech to Sarvam for that one request; Sahayak stores neither.
 
 ## Tests
