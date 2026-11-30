@@ -2,6 +2,8 @@
 
 **Live demo: https://sahayak-web.ashycoast-3ba94d0d.centralindia.azurecontainerapps.io** — runs in mock mode (browser speech + Tesseract) to protect API credits; the demo video shows live mode (Sarvam + Azure Document Intelligence). Data resets on restart; online until at least 2 Dec.
 
+**Demo video: https://youtu.be/8F6hTnxx0s8**
+
 **Sahayak — a voice-first kiosk that lets anyone update their Aadhaar address just by speaking, in Gujarati, Hindi, Marathi or English.**
 Built by **Team Bol Bharat** for **Build Out Loud (Scaler × Wispr)**.
 
