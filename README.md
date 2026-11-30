@@ -115,7 +115,7 @@ cd web && npm run screenshots          # regenerates docs/screenshots/
 
 ## Team
 
-**Team Bol Bharat:** Mehul Panchal · Bharat Gupta · Dhairy
+**Team Bol Bharat:** Mehul Panchal · Bharat Gupta
 
 ## Licence
 
