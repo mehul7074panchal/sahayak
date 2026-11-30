@@ -17,6 +17,13 @@ type Flag = keyof Pick<KioskState, 'heard' | 'scanned' | 'finger' | 'changed' | 
     </button>
     @if (open()) {
       <div class="mt-1 flex flex-col gap-2">
+        @if (facade.step() === 'aadhaar' || facade.step() === 'resume') {
+          <section data-dev-qr>
+            <div class="text-white/60">QR scanner</div>
+            <div>{{ facade.qrStats().decoders }}</div>
+            <div>camera {{ facade.qrStats().size || '—' }} · frames {{ facade.qrStats().frames }}</div>
+          </section>
+        }
         <section>
           <div class="text-white/60">step</div>
           <div class="flex flex-wrap gap-1">

@@ -23,6 +23,7 @@ import { FallbackOcrProvider } from './ocr/fallback-ocr.provider';
 import { OCR_PROVIDER } from './ocr/ocr-provider';
 import { SPEECH_PROVIDER } from './speech/speech-provider';
 import { StepId } from './steps';
+import { QrScannerService } from './qr/qr-scanner.service';
 import { UiSettings } from './ui-settings';
 
 export const KIOSK_ID = 'GJ-SURAT-01';
@@ -76,6 +77,8 @@ export class KioskFacade {
 
   // ---- State for views (read-only signals) ----
   readonly state = this.store.state;
+  /** Dev panel: QR scanner diagnostics. */
+  readonly qrStats = inject(QrScannerService).stats;
   readonly step = this.store.step;
   readonly lang = this.store.lang;
   readonly stopped = this.store.stopped;

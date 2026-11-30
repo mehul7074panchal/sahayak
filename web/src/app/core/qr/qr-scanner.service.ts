@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, signal } from '@angular/core';
 import jsQR from 'jsqr';
 
 const MAX_SIDE = 640;          // downscaled whole frame: fast, finds a QR held close / a sample card
@@ -28,6 +28,8 @@ export class QrScannerService {
   private readonly big = document.createElement('canvas');
   private readonly bigCtx = this.big.getContext('2d')!;
   private readonly native: Promise<NativeDetector | null> = this.makeNative();
+  /** Dev panel only (?dev=1): which decoders run, the camera frame size, frames tried in this scan. */
+  readonly stats = signal({ decoders: '…', size: '', frames: 0 });
 
   private async makeNative(): Promise<NativeDetector | null> {
     try {
@@ -55,6 +57,7 @@ export class QrScannerService {
 
       void this.native.then(native => {
         const passes: Pass[] = native ? ['native-full', 'native-centre', 'jsqr-full', 'jsqr-centre'] : ['jsqr-full', 'jsqr-centre'];
+        this.stats.set({ decoders: native ? 'Chrome BarcodeDetector + jsQR' : 'jsQR only (no BarcodeDetector)', size: '', frames: 0 });
         const tick = (now: number) => {
           if (done || signal.aborted) return;
           if (!busy && now - last >= FRAME_INTERVAL_MS) {
@@ -63,6 +66,7 @@ export class QrScannerService {
               last = now;
               busy = true;
               const pass = passes[turn++ % passes.length];
+              this.stats.set({ ...this.stats(), size: `${v.videoWidth}×${v.videoHeight}`, frames: turn });
               void this.run(pass, native, v, v.videoWidth, v.videoHeight)
                 .then(text => { busy = false; if (text && !signal.aborted) finish(text); }, () => { busy = false; });
             }
