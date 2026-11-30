@@ -1,6 +1,6 @@
 # Sahayak
 
-**Sahayak — a voice-first kiosk that lets anyone update their Aadhaar address just by speaking, in Gujarati, Hindi or English.**
+**Sahayak — a voice-first kiosk that lets anyone update their Aadhaar address just by speaking, in Gujarati, Hindi, Marathi or English.**
 Built by **Team Bol Bharat** for **Build Out Loud (Scaler × Wispr)**.
 
 | Idle | Greeting + language |
@@ -30,7 +30,7 @@ No keys and no `.env` are needed: it runs in **mock mode**, with speech and OCR 
 
 ## Try it
 
-1. **Speak or touch "Speak".** Sahayak greets you in Gujarati. Say *"mujhe address badalna hai"* and it switches to Hindi; any language works (Marathi too).
+1. **Speak or touch "Speak".** Sahayak greets you in Gujarati. Say *"mujhe address badalna hai"* and it switches to Hindi; Marathi and English work the same way.
 2. **Identity:** show the Aadhaar QR or press **"Use sample Aadhaar"** → only `XXXX XXXX 1234` is shown. OTP: say it or type it (any 6 digits).
 3. **Document:** pick *electricity bill*, show it to the camera or press **"Use sample bill"** → the address is read (OCR).
 4. **Confirm:** Sahayak reads the address aloud. Say *"ठीक है"*, or say the address you want: a different one is marked *unverified* for a manual check.
