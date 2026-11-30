@@ -80,6 +80,7 @@ export const hi = {
   'aadhaar.cameraStarting': 'कैमरा चालू हो रहा है…',
   'aadhaar.identityFound': 'पहचान मिल गई',
   'aadhaar.sampleTag': 'नमूना',
+  'aadhaar.cardAddress': 'आधार पर अभी का पता',
   'identity.fingerHere': 'यहाँ उंगली रखिए',
   'identity.fingerDone': 'उंगली मिल गई ✓',
   'identity.otpSent': 'OTP भेजा गया: {mobile}',

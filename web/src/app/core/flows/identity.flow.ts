@@ -1,12 +1,14 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
 import { ApiService } from '../api.service';
+import { Capabilities } from '../capabilities';
 import { CameraService } from '../camera/camera.service';
 import { ConversationService } from '../conversation.service';
 import { EventsService } from '../events.service';
 import { KioskStore } from '../kiosk.store';
 import { parseDigits } from '../nlu/digits';
 import { QrScannerService } from '../qr/qr-scanner.service';
+import { readAadhaarQr } from '../qr/aadhaar-qr';
 
 export const SAMPLE_AADHAAR_URL = '/samples/demo-aadhaar.png';
 const RETRY_AFTER_MS = 10_000;     // no QR for 10 s → "hold the card straight, in good light"
@@ -25,8 +27,9 @@ export type QrKind = 'demo' | 'real-aadhaar' | 'other';
 
 /**
  * What a decoded QR is, decided in the browser. A real Aadhaar QR (Secure QR: a long decimal number;
- * old QR: XML with uid=) is recognised here and never sent anywhere: the prototype reads only the
- * demo card (DEVELOPMENT.md §6, H8).
+ * old QR: XML with uid=) is recognised here. Dev mode reads only the demo card. Live mode reads the
+ * card in the browser (aadhaar-qr.ts) and sends only name + last 4 digits (+ mobile last 4); the full
+ * number never leaves this function's caller (DEVELOPMENT.md §6, H8).
  */
 export function classifyQr(text: string): QrKind {
   const t = text.trim();
@@ -52,6 +55,7 @@ export class IdentityFlow {
   private readonly conversation = inject(ConversationService);
   private readonly camera = inject(CameraService);
   private readonly qr = inject(QrScannerService);
+  private readonly capabilities = inject(Capabilities);
 
   readonly cameraState = this.camera.state;
   readonly cameraStream = this.camera.stream;
@@ -134,14 +138,30 @@ export class IdentityFlow {
 
   private async handleQr(payload: string, via: 'camera' | 'sample', run: number): Promise<void> {
     if (this.busy) return;
+    let cardAddress: string | undefined;
     if (classifyQr(payload) === 'real-aadhaar') {
-      await this.realCardShown(run);
-      return;
+      if (this.capabilities.mode() !== 'live') {
+        await this.realCardShown(run);
+        return;
+      }
+      // Live mode: read the citizen's own card here; only name + last 4 digits (+ mobile last 4) go to the API.
+      this.busy = true;
+      const card = await readAadhaarQr(payload);
+      this.busy = false;
+      if (run !== this.run) return;
+      if (!card) {
+        this.events.log('qr_scanned', { via, rejected: 'unreadable-aadhaar' });
+        await this.conversation.say('aadhaar.unreadable');
+        if (run === this.run && via === 'camera' && this.camera.state() === 'live') this.scanLoop(run);
+        return;
+      }
+      payload = JSON.stringify({ t: 'AADHAAR_CARD', name: card.name, last4: card.last4, mobileLast4: card.mobileLast4 });
+      cardAddress = card.address;
     }
     this.busy = true;
     this.scan?.abort();
     this.timers.forEach(clearTimeout);
-    this.events.log('qr_scanned', { via });   // never the payload: it holds the full (demo) number
+    this.events.log('qr_scanned', cardAddress !== undefined ? { via, card: 'aadhaar' } : { via });   // never the payload
 
     const session = this.store.state().session;
     if (!session) {
@@ -150,7 +170,7 @@ export class IdentityFlow {
       return;
     }
     try {
-      this.store.identityFound(await this.api.identity(session.id, payload));
+      this.store.identityFound(await this.api.identity(session.id, payload), cardAddress);
     } catch (e) {
       this.busy = false;
       if (run !== this.run) return;

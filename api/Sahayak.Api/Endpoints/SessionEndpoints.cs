@@ -93,7 +93,7 @@ public static partial class SessionEndpoints
 
         // Never echo the payload back: it contains the full (demo) uid and mobile.
         if (uidai.Lookup(req.QrPayload) is not { } who)
-            return Results.Problem(statusCode: 422, title: "QR code is not a valid Sahayak demo Aadhaar");
+            return Results.Problem(statusCode: 422, title: "QR code is not a valid Sahayak demo Aadhaar (or, in live mode, a readable Aadhaar card)");
 
         s.Name = who.Name;
         s.AadhaarMasked = who.AadhaarMasked;
