@@ -9,6 +9,15 @@ Built by **Team Bol Bharat** for **Build Out Loud (Scaler × Wispr)**.
 | **Address read from the bill** | **Done** |
 | ![Confirm the address read from the sample bill](docs/screenshots/3-confirm-address.png) | ![Request submitted](docs/screenshots/4-done.png) |
 
+## Prerequisites
+
+- **Docker Desktop** (with Compose v2) running
+- **git**
+- **Chrome**
+- **Port 8080** free
+
+The first build downloads images and takes a few minutes. Nothing else to install.
+
 ## Run it
 
 ```bash
