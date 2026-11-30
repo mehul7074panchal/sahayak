@@ -22,6 +22,8 @@ type Flag = keyof Pick<KioskState, 'heard' | 'scanned' | 'finger' | 'changed' | 
             <div class="text-white/60">QR scanner</div>
             <div>{{ facade.qrStats().decoders }}</div>
             <div>camera {{ facade.qrStats().size || '—' }} · frames {{ facade.qrStats().frames }}</div>
+            <button type="button" (click)="facade.devSaveFrame()" data-dev-save-frame
+                    class="mt-1 rounded bg-white/15 px-1.5 py-0.5">Save camera frame (PNG)</button>
           </section>
         }
         <section>

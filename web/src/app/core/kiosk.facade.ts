@@ -399,6 +399,24 @@ export class KioskFacade {
 
   // ---- Dev panel (?dev=1) ----
   goTo(step: StepId) { this.store.goTo(step); }
+
+  /** Dev panel only: download the current camera frame at full resolution (to check focus / QR size). Nothing is uploaded. */
+  devSaveFrame(): void {
+    const v = this.camera.frameSource();
+    if (!v) return;
+    const c = document.createElement('canvas');
+    c.width = v.videoWidth;
+    c.height = v.videoHeight;
+    c.getContext('2d')!.drawImage(v, 0, 0);
+    c.toBlob(b => {
+      if (!b) return;
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(b);
+      a.download = `sahayak-camera-frame-${v.videoWidth}x${v.videoHeight}.png`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    }, 'image/png');
+  }
   setVoice(v: VoiceState) { this.store.setVoice(v); }
   devSet(p: Partial<KioskState>) { this.store.devSet(p); }
   showCaption(who: Speaker, text: string) { this.captions.show(who, text); }
