@@ -1,3 +1,4 @@
+import { Capabilities } from '../core/capabilities';
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
@@ -92,10 +93,11 @@ import { StopOverlay } from './stop-overlay';
 })
 export class KioskShell {
   protected readonly facade = inject(KioskFacade);
+  private readonly capabilities = inject(Capabilities);
   private readonly query = toSignal(inject(ActivatedRoute).queryParamMap, { requireSync: true });
 
   /** Dev panel only with ?dev=1 (also enables ?step=<id> to open a step directly). */
-  protected readonly dev = computed(() => this.query().get('dev') === '1');
+  protected readonly dev = computed(() => this.query().get('dev') === '1' && this.capabilities.devTools());
 
   constructor() {
     this.facade.attachShell();   // back from the operator pages: continue the current step

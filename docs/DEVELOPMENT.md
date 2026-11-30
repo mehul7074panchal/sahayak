@@ -450,7 +450,7 @@ Image tags are pinned (`sdk:11.0.100`, `aspnet:11.0.0-alpine3.24`, `node:22.23.5
 Deployed from the `release/v1.0.1` branch, in mock mode (`APP_MODE=dev`, no keys), resource group `sahayak-rg` (centralindia), environment `sahayak-env` (Consumption, logs off):
 
 - `sahayak-web`: `ghcr.io/mehul7074panchal/sahayak-web:v1.0.1`, external ingress → port 80, `API_UPSTREAM=http://sahayak-api`, 0.25 vCPU / 0.5Gi, 1 replica.
-- `sahayak-api`: `ghcr.io/mehul7074panchal/sahayak-api:v1.0.1`, internal ingress → port 8080 (HTTP allowed), `OPERATOR_PIN=1234`, `ConnectionStrings__Db=Data Source=/data/sahayak.db`, 0.25 vCPU / 0.5Gi, 1 replica. SQLite lives in the container filesystem, so data resets on restart.
+- `sahayak-api`: `ghcr.io/mehul7074panchal/sahayak-api:v1.0.1`, internal ingress → port 8080 (HTTP allowed), `OPERATOR_PIN=1234`, `DEV_TOOLS_ENABLED=false` (from v1.0.2: `?dev=1` is ignored on the public demo), `ConnectionStrings__Db=Data Source=/data/sahayak.db`, 0.25 vCPU / 0.5Gi, 1 replica. SQLite lives in the container filesystem, so data resets on restart.
 
 Images are built with `docker buildx build --platform linux/amd64` and pulled from public GHCR packages (no registry credentials). Smoke test against it: `cd web && BASE_URL=https://<fqdn> npm run e2e`.
 

@@ -14,7 +14,7 @@ export function provideSpeech(): Provider {
     provide: SPEECH_PROVIDER,
     useFactory: () => {
       const q = new URLSearchParams(location.search);
-      if (q.get('dev') === '1' && q.get('speech') === 'fake') return inject(DevSpeechProvider);
+      if (inject(Capabilities).devTools() && q.get('speech') === 'fake') return inject(DevSpeechProvider);
       return inject(Capabilities).speech() === 'sarvam' ? inject(FallbackSpeechProvider) : inject(WebSpeechProvider);
     },
   };
