@@ -37,7 +37,7 @@ Deadline: **30 Nov 2026, 11:59 pm IST, one submission only.** Target: submit by 
 | OCR (mock, default) | Tesseract.js in the browser (eng + guj), assets bundled locally |
 | OCR (live) | Azure Document Intelligence (Read model) via the API when `AZURE_DI_KEY` + `AZURE_DI_ENDPOINT` are set |
 | Engine switching | **Strategy + Factory**: one interface per engine type, a factory picks the implementation at runtime from `/api/capabilities` (web) or config (api) |
-| Understanding | Keyword + synonym matching per language. **No LLM.** |
+| Understanding | Keyword + synonym matching per language (mock mode, always first). In live mode only, if keywords find no intent, Sarvam's sarvam-105b is used as a fallback on the API side; on failure it falls back to keywords / tap mode. |
 | Real in the prototype | Camera QR scan (jsQR), address OCR, voice in/out, subtitles, audit events, stats |
 | Mocked | Fingerprint, OTP, UIDAI data, UPI, cash acceptor, printer (browser print dialog) |
 | Fee | ₹50 |
@@ -532,7 +532,8 @@ Automated: `cd web && npm run e2e` (Playwright, Chrome, `?dev=1&speech=fake`, ag
 ## 14. Do not
 
 - Do not call any external service from the browser (except fonts if not self-hosted).
-- Do not add an LLM, login, user accounts or analytics SDKs.
+- Do not add an LLM to mock mode or call any LLM from the browser; the live-mode intent fallback runs only in the API, behind the provider factory.
+- Do not add login, user accounts or analytics SDKs.
 - Do not store or log the full Aadhaar number, OTP values or images.
 - Do not depend on a CDN for Tesseract assets at runtime.
 - Do not make any citizen screen scroll or show more than 4 choices.
