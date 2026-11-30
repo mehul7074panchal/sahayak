@@ -27,7 +27,7 @@ describe('ConversationService: LLM intent fallback (live mode) and private event
       providers: [
         { provide: SPEECH_PROVIDER, useValue: speech(script, opts.live) },
         { provide: ApiService, useValue: api },
-        { provide: Capabilities, useValue: { speech: () => opts.engine, ocr: () => 'tesseract', fee: () => 50 } },
+        { provide: Capabilities, useValue: { speech: () => opts.engine, ocr: () => 'tesseract', fee: () => 50, devTools: () => false } },
       ],
     });
     vi.spyOn(TestBed.inject(CaptionsService), 'holdUserLine').mockResolvedValue();

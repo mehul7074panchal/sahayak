@@ -60,7 +60,7 @@ describe('Hands-free start (live mode)', () => {
       providers: [
         { provide: SPEECH_PROVIDER, useValue: speech },
         { provide: ApiService, useValue: api },
-        { provide: Capabilities, useValue: { speech: () => engine, ocr: () => 'tesseract', fee: () => 50 } },
+        { provide: Capabilities, useValue: { speech: () => engine, ocr: () => 'tesseract', fee: () => 50, devTools: () => false } },
         { provide: OCR_PROVIDER, useValue: { warm: () => undefined, recognize: vi.fn(), terminate: vi.fn().mockResolvedValue(undefined) } },
       ],
     });

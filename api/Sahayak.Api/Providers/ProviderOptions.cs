@@ -47,6 +47,8 @@ public class ProviderOptions
     public string SarvamLlmModel { get; init; } = "sarvam-105b-conversations";
     /// <summary>SAHAYAK_DEV=true: raw recognised text may appear in logs (masked, never on OTP).</summary>
     public bool DevLogging { get; init; }
+    /// <summary>DEV_TOOLS_ENABLED=false: the web app ignores ?dev=1 (dev panel, fake speech, step jumps). For public demos.</summary>
+    public bool DevToolsEnabled { get; init; } = true;
 
     /// <summary>Speaker for a language: SARVAM_TTS_SPEAKER_&lt;LANG&gt; or the fallback.</summary>
     public string SpeakerFor(string language) =>
@@ -72,6 +74,7 @@ public class ProviderOptions
         SarvamTtsSampleRate = int.TryParse(c["SARVAM_TTS_SAMPLE_RATE"], out var rate) ? rate : 22050,
         SarvamLlmModel = OrDefault(c["SARVAM_LLM_MODEL"], "sarvam-105b-conversations"),
         DevLogging = string.Equals(c["SAHAYAK_DEV"], "true", StringComparison.OrdinalIgnoreCase),
+        DevToolsEnabled = IsEnabled(c["DEV_TOOLS_ENABLED"]),
     };
 
     public static string ParseMode(string? value) =>

@@ -36,7 +36,7 @@ export class ConversationService {
   private readonly api = inject(ApiService);
   private readonly capabilities = inject(Capabilities);
   /** ?dev=1: events may carry the recognised text (never on the OTP step). */
-  private readonly devMode = new URLSearchParams(location.search).get('dev') === '1';
+  private readonly devMode = this.capabilities.devTools();
   private readonly captions = inject(CaptionsService);
   private readonly store = inject(KioskStore);
   private readonly events = inject(EventsService);
