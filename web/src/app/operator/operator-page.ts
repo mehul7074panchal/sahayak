@@ -108,6 +108,12 @@ const STEP_NAMES: Record<string, string> = {
           }
         }
       }
+      @if (op.loggedIn()) {
+        <p class="m-0 text-center text-[14px] text-ink-muted" data-testid="op-mode">
+          Mode: <span class="rounded-full px-2 py-0.5 font-bold" [class]="op.mode().live ? 'bg-ok text-white' : 'bg-line text-navy'">{{ op.mode().label }}</span>
+          · {{ op.mode().engines }}
+        </p>
+      }
       <footer class="pt-2 text-center text-[13px] text-ink-muted" data-testid="op-footer">Built by Team Bol Bharat</footer>
     </div>
   `,

@@ -1,8 +1,9 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Injectable, inject, signal } from '@angular/core';
+import { Injectable, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { ApiService } from '../core/api.service';
 import { KioskView, Lang, StatsView } from '../core/api.types';
+import { Capabilities } from '../core/capabilities';
 import { KioskConfig } from '../core/kiosk-config';
 import { KioskFacade } from '../core/kiosk.facade';
 
@@ -21,6 +22,7 @@ export class OperatorFacade {
   private readonly config = inject(KioskConfig);
   private readonly kiosk = inject(KioskFacade);
   private readonly router = inject(Router);
+  private readonly capabilities = inject(Capabilities);
 
   private readonly pin = signal<string | null>(null);
   readonly loggedIn = () => this.pin() !== null;
@@ -31,6 +33,14 @@ export class OperatorFacade {
   readonly kioskView = this.config.kiosk;
   readonly saved = signal(false);
   readonly resetDone = signal(false);
+
+  /** Which mode and engines the API runs (APP_MODE), for staff only: the citizen screens never show it. */
+  readonly mode = computed(() => {
+    const live = this.capabilities.mode() === 'live';
+    const speech = this.capabilities.speech() === 'sarvam' ? 'Sarvam speech' : 'browser speech';
+    const ocr = this.capabilities.ocr() === 'azure' ? 'Azure OCR' : 'Tesseract OCR';
+    return { live, label: live ? 'Live' : 'Dev', engines: `${speech} · ${ocr}` };
+  });
 
   /** Opened the operator route: the citizen screen goes quiet and releases the camera. */
   open(): void {
