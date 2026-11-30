@@ -443,7 +443,26 @@ The API runtime image is Alpine, which ships busybox `wget`, so the healthcheck 
 
 Image tags are pinned (`sdk:11.0.100`, `aspnet:11.0.0-alpine3.24`, `node:22.23.5-alpine`, `nginx:1.31.10-alpine`) so the build is the same on the judges' machine.
 
-`api/.dockerignore` (`bin/`, `obj/`, `*.db`) and `web/.dockerignore` (`node_modules`, `dist`, `.angular`) keep local build output and databases out of the images.
+`api/.dockerignore` (`bin/`, `obj/`, `*.db`) and `web/.dockerignore` (`node_modules`, `dist`, `.angular`) keep local build output and databases out of the images; both also exclude `.env`, `.env.*`, `samples/local/` and `*.key` / `*.pem`.
+
+### Live demo (Azure Container Apps)
+
+Deployed from the `release/v1.0.1` branch, in mock mode (`APP_MODE=dev`, no keys), resource group `sahayak-rg` (centralindia), environment `sahayak-env` (Consumption, logs off):
+
+- `sahayak-web`: `ghcr.io/mehul7074panchal/sahayak-web:v1.0.1`, external ingress → port 80, `API_UPSTREAM=http://sahayak-api`, 0.25 vCPU / 0.5Gi, 1 replica.
+- `sahayak-api`: `ghcr.io/mehul7074panchal/sahayak-api:v1.0.1`, internal ingress → port 8080 (HTTP allowed), `OPERATOR_PIN=1234`, `ConnectionStrings__Db=Data Source=/data/sahayak.db`, 0.25 vCPU / 0.5Gi, 1 replica. SQLite lives in the container filesystem, so data resets on restart.
+
+Images are built with `docker buildx build --platform linux/amd64` and pulled from public GHCR packages (no registry credentials). Smoke test against it: `cd web && BASE_URL=https://<fqdn> npm run e2e`.
+
+### Teardown
+
+Deletes the two apps and the environment. **Not** the resource group: `sahayak-rg` also holds the Document Intelligence resource.
+
+```bash
+az containerapp delete -n sahayak-web -g sahayak-rg --yes
+az containerapp delete -n sahayak-api -g sahayak-rg --yes
+az containerapp env delete -n sahayak-env -g sahayak-rg --yes
+```
 
 ---
 
