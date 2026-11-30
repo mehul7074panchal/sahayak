@@ -3,3 +3,11 @@
 **/*.db
 **/*.db-shm
 **/*.db-wal
+# never ship secrets or real documents
+.env
+.env.*
+**/.env
+**/.env.*
+samples/local/
+**/*.key
+**/*.pem

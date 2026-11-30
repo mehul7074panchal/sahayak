@@ -1,3 +1,13 @@
 node_modules
 dist
 .angular
+test-results
+playwright-report
+# never ship secrets or real documents
+.env
+.env.*
+**/.env
+**/.env.*
+samples/local/
+**/*.key
+**/*.pem

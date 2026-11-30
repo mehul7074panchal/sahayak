@@ -101,7 +101,7 @@ sahayak/
     Sahayak.Api.Tests/          # optional: xUnit tests for AddressMatcher
   web/
     Dockerfile
-    nginx.conf
+    templates/default.conf.template   # nginx config; ${API_UPSTREAM} filled in at startup
     proxy.conf.json            # dev only: /api -> http://localhost:5080
     package.json  angular.json  tsconfig*.json
     public/
@@ -437,9 +437,9 @@ The API runtime image is Alpine, which ships busybox `wget`, so the healthcheck 
 
 **`api/Dockerfile`**: multi-stage `mcr.microsoft.com/dotnet/sdk:11.0.100` → `mcr.microsoft.com/dotnet/aspnet:11.0.0-alpine3.24`, `ASPNETCORE_HTTP_PORTS=8080`, `mkdir /data` owned by the image's non-root `app` user (`$APP_UID`), and the container runs as that user. A separate `test` stage (`sdk:11.0.100-alpine3.24`, `DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=true`, same as the runtime image) runs the xUnit tests: `docker build --target test ./api`. It is not part of the normal compose build. AddressMatcher passes in invariant mode (ordinal/invariant string operations only), so `icu-libs` is **not** needed; add it and set the variable to `false` only if a future feature needs culture data.
 
-**`web/Dockerfile`**: multi-stage `node:22.23.5-alpine` (`npm ci && npm run build`) → `nginx:1.31.10-alpine`, copy `dist/web/browser` to `/usr/share/nginx/html`, copy `nginx.conf`.
+**`web/Dockerfile`**: multi-stage `node:22.23.5-alpine` (`npm ci && npm run build`) → `nginx:1.31.10-alpine`, copy `dist/web/browser` to `/usr/share/nginx/html`, copy `templates/default.conf.template` to `/etc/nginx/templates/` (the official image renders it with `envsubst` at startup), `ENV API_UPSTREAM=http://api:8080`.
 
-**`web/nginx.conf`**: SPA fallback (`try_files $uri /index.html`), `location /api/ { proxy_pass http://api:8080; client_max_body_size 10m; }`, long cache for hashed assets, correct MIME for `.wasm`.
+**`web/templates/default.conf.template`**: SPA fallback (`try_files $uri /index.html`), `location /api/ { proxy_pass ${API_UPSTREAM}; proxy_set_header Host $proxy_host; client_max_body_size 10m; }` (`API_UPSTREAM` defaults to `http://api:8080` for compose; Host is the upstream's own name because Azure Container Apps internal ingress routes by Host), long cache for hashed assets, correct MIME for `.wasm`.
 
 Image tags are pinned (`sdk:11.0.100`, `aspnet:11.0.0-alpine3.24`, `node:22.23.5-alpine`, `nginx:1.31.10-alpine`) so the build is the same on the judges' machine.
 
