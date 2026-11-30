@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 104 80" role="img" aria-label="Electricity bill (illustration)">
+  <!-- Sahayak illustration, not a real bill: no company logo, made-up text. Replace with an official specimen if available. -->
+  <rect width="104" height="80" rx="10" fill="#FDF3E6"/>
+  <g transform="rotate(-4 52 40)">
+    <rect x="30" y="5" width="46" height="72" rx="2" fill="#FFFFFF" stroke="#D8C3A0"/>
+    <rect x="30" y="5" width="46" height="11" rx="2" fill="#1D5FA8"/>
+    <path d="M36 7.5l-3 5h2.6l-1 3.6 3.6-5.2h-2.6z" fill="#FFC629"/>
+    <text x="57" y="12.6" text-anchor="middle" font-size="5.2" font-weight="700" fill="#FFFFFF" font-family="Noto Sans Gujarati, sans-serif">વીજ બિલ</text>
+    <rect x="34" y="20" width="20" height="2.4" rx="1" fill="#9AA8BD"/>
+    <rect x="34" y="24.5" width="28" height="2" rx="1" fill="#C7D0DD"/>
+    <rect x="34" y="28.5" width="24" height="2" rx="1" fill="#C7D0DD"/>
+    <g stroke="#B8C4D6" stroke-width=".8" fill="none">
+      <rect x="34" y="34" width="38" height="20"/>
+      <path d="M34 39h38M34 44h38M34 49h38M47 34v20M60 34v20"/>
+    </g>
+    <rect x="52" y="59" width="20" height="11" rx="1.5" fill="#FFE7A3" stroke="#E0A400" stroke-width=".8"/>
+    <text x="62" y="66.6" text-anchor="middle" font-size="5" font-weight="700" fill="#5C3D00" font-family="Noto Sans, sans-serif">₹ 845</text>
+    <rect x="34" y="60" width="14" height="2" rx="1" fill="#C7D0DD"/>
+    <rect x="34" y="64" width="10" height="2" rx="1" fill="#C7D0DD"/>
+  </g>
+</svg>

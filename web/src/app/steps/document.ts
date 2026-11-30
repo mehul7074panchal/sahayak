@@ -7,11 +7,16 @@ import { CameraView } from '../shared/camera-view';
 import { IconName } from '../shared/icon';
 import { OptionTile, TileTint } from '../shared/option-tile';
 
-const DOCS: { type: DocType; label: PromptKey; icon: IconName; tint: TileTint }[] = [
-  { type: 'electricityBill', label: 'doc.bill', icon: 'bill', tint: 'bill' },
-  { type: 'voterId', label: 'doc.voter', icon: 'voter', tint: 'voter' },
-  { type: 'rationCard', label: 'doc.ration', icon: 'ration', tint: 'ration' },
-  { type: 'rentAgreement', label: 'doc.rent', icon: 'rent', tint: 'rent' },
+/**
+ * Pictures in web/public/doc-thumbs/ are our own drawings: no government emblem, no company logo,
+ * no real personal data. With a government partner, swap in official specimen images by replacing
+ * a file (same name) or changing the path here (PNG/JPG work too). A missing file falls back to the icon.
+ */
+const DOCS: { type: DocType; label: PromptKey; icon: IconName; tint: TileTint; image: string }[] = [
+  { type: 'electricityBill', label: 'doc.bill', icon: 'bill', tint: 'bill', image: '/doc-thumbs/electricity-bill.svg' },
+  { type: 'voterId', label: 'doc.voter', icon: 'voter', tint: 'voter', image: '/doc-thumbs/voter-card.svg' },
+  { type: 'rationCard', label: 'doc.ration', icon: 'ration', tint: 'ration', image: '/doc-thumbs/ration-card.svg' },
+  { type: 'rentAgreement', label: 'doc.rent', icon: 'rent', tint: 'rent', image: '/doc-thumbs/rent-agreement.svg' },
 ];
 
 /**
@@ -43,7 +48,7 @@ const DOCS: { type: DocType; label: PromptKey; icon: IconName; tint: TileTint }[
     } @else {
       <div class="grid grid-cols-2 gap-3">
         @for (d of docs; track d.type) {
-          <app-option-tile [label]="facade.t(d.label)" [icon]="d.icon" [tint]="d.tint"
+          <app-option-tile [label]="facade.t(d.label)" [icon]="d.icon" [tint]="d.tint" [image]="d.image"
                            [selected]="facade.state().picked === d.type" (picked)="facade.pickDocument(d.type)" />
         }
       </div>
