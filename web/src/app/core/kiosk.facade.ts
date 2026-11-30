@@ -375,7 +375,12 @@ export class KioskFacade {
    */
   private async greetAfterWake(w: Wake): Promise<void> {
     if (w.lang && w.lang !== this.store.lang()) this.switchLanguage(w.lang);
-    if (!w.intent) { void this.runGreet('greet.hello'); return; }
+    if (!w.intent) {   // woken by a greeting: greet back (with the machine disclosure), then ask the task
+      this.greeted = true;
+      await this.conversation.say('greet.machine');
+      if (this.store.step() === 'greet' && !this.store.stopped()) void this.runGreet('greet.short');
+      return;
+    }
     this.greeted = true;
     await this.conversation.say('greet.machine');
     if (this.store.step() === 'greet' && !this.store.stopped()) await this.acceptIntent(w.intent);

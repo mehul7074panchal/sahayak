@@ -21,6 +21,7 @@ describe('readWake', () => {
     expect(readWake('ગુજરાતી', undefined)).toEqual({ lang: 'gu-IN', intent: null });
     expect(readWake('નમસ્તે સહાયક', 'gu-IN')).toEqual({ lang: 'gu-IN', intent: null });
     expect(readWake('मला पत्ता बदलायचा आहे', 'mr-IN')).toEqual({ lang: 'mr-IN', intent: 'address_change' });
+    for (const g of ['જય જિનેન્દ્ર.', 'કેમ છો', 'राम राम', 'hi', 'Good morning']) expect(readWake(g, 'gu-IN')).toEqual({ lang: 'gu-IN', intent: null });
   });
 
   it('ignores chatter', () => {
@@ -79,13 +80,14 @@ describe('Hands-free start (live mode)', () => {
     expect(facade.step()).toBe('aadhaar');
   });
 
-  it('a greeting word alone → the usual greeting in the detected language', async () => {
+  it('a greeting word alone → greets back (machine disclosure), then asks the task, in the detected language', async () => {
     setup('sarvam');
     script.push({ text: 'નમસ્તે', confidence: 0.9, alternatives: [], language: 'gu-IN' });
     facade = TestBed.inject(KioskFacade);
     await settle();
     expect(facade.step()).toBe('greet');
-    expect(spoken[0]).toBe('હું સહાયક છું, એક મશીન. બોલો, શું કામ છે?');
+    expect(spoken[0]).toBe('નમસ્તે, હું સહાયક છું, એક મશીન.');
+    expect(spoken[1]).toBe('બોલો, શું કામ છે?');
   });
 
   it('chatter is ignored and the start screen keeps listening', async () => {

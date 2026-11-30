@@ -2,13 +2,13 @@ import { Injectable, inject, signal } from '@angular/core';
 import type { Lang } from '../api.types';
 import { Capabilities } from '../capabilities';
 import { KioskStore } from '../kiosk.store';
-import { Intent, containsAny, detectIntent, detectLanguageName, guessLanguage } from '../nlu/nlu';
+import { Intent, containsAny, detectIntent, detectLanguageName, guessLanguage, isGreeting } from '../nlu/nlu';
 import { SPEECH_PROVIDER } from '../speech/speech-provider';
 
 /** What woke the kiosk: the task and/or the language, when the citizen already said them. */
 export interface Wake { lang: Lang | null; intent: Intent | null }
 
-/** Greeting words that start the kiosk without a task in the same sentence. */
+/** Words that start the kiosk without a task in the same sentence (all greetings are accepted too, see readWake). */
 const WAKE_WORDS = [
   'sahayak', 'namaste', 'namaskar', 'hello', 'help', 'madad', 'kaam',
   'सहायक', 'नमस्ते', 'नमस्कार', 'मदद', 'काम', 'हेलो', 'हैलो',
@@ -115,6 +115,6 @@ export class IdleWakeFlow {
 export function readWake(text: string, spoken?: Lang): Wake | null {
   const intent = detectIntent(text);
   const named = detectLanguageName(text);
-  if (!intent && !named && !containsAny(text, WAKE_WORDS)) return null;
+  if (!intent && !named && !isGreeting(text) && !containsAny(text, WAKE_WORDS)) return null;
   return { lang: named ?? spoken ?? guessLanguage(text), intent };
 }
